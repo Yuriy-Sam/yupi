@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy policy: Yupi main app</title>
+<meta name="description" content="What data Yupi uses and where it is kept">
+<style>
+:root{--bg:#f1ebe0;--panel:#fffdf8;--ink:#1c1a17;--dim:#5f594f;--line:#ddd3c2;--link:#0a4fd6}
+@media(prefers-color-scheme:dark){:root{--bg:#191714;--panel:#24211d;--ink:#f3eee5;--dim:#b3aa9b;--line:#3b362f;--link:#8fb4ff}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px 16px 64px}
+header{display:flex;align-items:center;gap:14px}header svg{width:52px;height:52px;flex:none}
+h1{font-size:34px;line-height:1.2;margin:0}h2{font-size:21px;line-height:1.3;margin:32px 0 8px}p,ul{margin:0 0 12px}li{margin:4px 0}
+a{color:var(--link)}nav{margin:16px 0 28px;color:var(--dim)}section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 24px 16px;margin-bottom:24px}
+</style>
+</head>
+<body>
+<main>
+<header><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#ff5a0a"/><circle cx="24" cy="11" r="4.5" fill="#1c1a17"/><path d="M11 12l13 14 13-14M24 26v14" fill="none" stroke="#1c1a17" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Privacy policy</h1></header>
+<nav><a href="./">Yupi main app</a> · <a href="https://github.com/Yuriy-Sam/yupi">Source code</a></nav>
+<p>Last updated: 27 December 2026</p>
+<section>
+<h2>In short</h2>
+<p>Yupi main app ("Yupi") runs on your computer. It has no server of its own, no ads and no analytics. The developer does not receive your data and cannot see it.</p>
+<h2>Google data Yupi uses</h2>
+<p>Only if you sign in with Google:</p>
+<ul>
+<li><b>Email address:</b> to show which account is connected.</li>
+<li><b>Calendar events:</b> events of your primary calendar are shown in Yupi and used for reminders. Yupi adds, changes or deletes an event only when you do so in the app.</li>
+<li><b>Yupi's own hidden folder in Google Drive:</b> one file with your Yupi links, program sets, tasks, notes, reply templates, unsent events and settings. Server lists from the Admin section are included only if you turn that on. Yupi cannot access your other Drive files.</li>
+</ul>
+<h2>Where it is kept</h2>
+<p>Settings and a copy of calendar events are stored in your Windows user profile, and notes in your Documents folder. The Google sign-in is stored in Windows Credential Manager. Passwords are not stored: you sign in on Google's own page. Clipboard history and program paths stay on the computer.</p>
+<h2>Sharing</h2>
+<p>Yupi does not sell Google user data or share it with anyone. It is not used for advertising or to train AI models. Yupi's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+<h2>Other services</h2>
+<p>To do its job Yupi contacts other services, which see your IP address and the request itself, but never your Google data:</p>
+<ul>
+<li>Open-Meteo: the city you chose, for the weather</li>
+<li>Frankfurter: exchange rates</li>
+<li>the news sites you have turned on</li>
+<li>websites you add and Google's icon service: site names and icons</li>
+<li>rdap.org, whois servers, ipify.org and the hosts you enter: only when you use the Admin tools or monitoring</li>
+</ul>
+<h2>Deleting your data</h2>
+<ul>
+<li>Remove Yupi's access: <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.</li>
+<li>Delete the hidden folder: Google Drive on the web, Settings, Manage apps, Yupi, Delete hidden app data.</li>
+<li>Delete local data: remove the folder <code>%LOCALAPPDATA%\Yupi</code>, the folder <code>Documents\Yupi</code>, and the "Yupi Google" entries in Windows Credential Manager.</li>
+</ul>
+<h2>Changes and contact</h2>
+<p>Changes to this policy are published on this page. Questions: <a href="https://github.com/Yuriy-Sam/yupi/issues">open an issue on GitHub</a>. Issues are public, so please do not include personal data.</p>
+</section>
+<section lang="ru">
+<h2>Коротко по-русски</h2>
+<p>Yupi работает на твоём компьютере. Своего сервера, рекламы и сбора статистики нет, разработчик твоих данных не видит. Google используется только для почты аккаунта, событий календаря и одного файла Yupi в скрытой папке Drive. Эти данные никому не передаются и не продаются.</p>
+</section>
+</main>
+</body>
+</html>

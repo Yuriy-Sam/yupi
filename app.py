@@ -1,0 +1,451 @@
+"""Yupi: окно программы. Интерфейс лежит в ui/index.html."""
+import json
+import os
+import socket
+import threading
+import time
+from pathlib import Path
+
+import webview
+import win32api
+import win32event
+import win32gui
+import winerror
+from webview.dom import DOMEventHandler
+from win32com.shell import shell, shellcon
+
+import account
+import admin
+import desk
+import extra
+import files
+import live
+import programs
+from sites import site_info
+from store import Problem, Store
+from sync import Sync
+
+HERE = Path(__file__).parent
+PORT = 47821
+# сколько секунд ответ сети считается свежим
+FRESH = {"weather": 600, "rates": 3000, "news": 300, "popular": 300}
+DATA = Path(os.environ["LOCALAPPDATA"]) / "Yupi"
+NAMES = {"pdf": "PDF", "img": "Картинки", "doc": "Документы Office", "scan": "PDF и картинки",
+         "media": "Видео и звук", "zip": "Архивы ZIP", "any": "Все файлы"}
+
+
+class Api:
+    """Методы, которые вызывает интерфейс через window.pywebview.api."""
+
+    def __init__(self, store):
+        self._made = set()  # открывать разрешаем только то, что сделали сами
+        self._store = store
+        self._reminders = desk.Reminders(store, lambda items: self._tell("remind", items))
+        self._monitor = admin.Monitor(store, self._tell, self._reminders.once)
+        self._stop = threading.Event()
+        self._accounts = account.Accounts(store.folder)
+        self._google = self._accounts.main
+        self._sync = Sync(store, self._google)
+
+    def _tell(self, name, data):
+        """Передаёт данные странице; False, если она ещё не загрузилась."""
+        try:
+            return webview.windows[0].evaluate_js(f"window.{name}?({name}({json.dumps(data)}),true):false") is True
+        except Exception:
+            return False
+
+    def _watch(self):
+        for run, args in ((self._reminders.run, (self._stop,)), (self._monitor.run, (self._stop,)),
+                          (desk.watch_clip, (self._stop, lambda text: self._tell("clipped", text)))):
+            threading.Thread(target=run, args=args, daemon=True).start()
+
+    # --- данные ---
+    def load_data(self):
+        return {**self._store.load(), "apps": self._apps(self._store.cached("programs")[0] or [])}
+
+    def save_data(self, items):
+        self._store.save(items)
+
+    def backup(self):
+        got = webview.windows[0].create_file_dialog(
+            webview.FileDialog.SAVE, save_filename=f"Yupi {time.strftime('%Y-%m-%d %H-%M')}.zip",
+            file_types=("Копия Yupi (*.zip)",))
+        if not got:
+            return None
+        try:
+            return {"path": self._store.backup(got if isinstance(got, str) else got[0])}
+        except Problem as e:
+            return {"error": str(e)}
+
+    def restore(self):
+        got = webview.windows[0].create_file_dialog(webview.FileDialog.OPEN, file_types=("Копия Yupi (*.zip)",))
+        if not got:
+            return None
+        try:
+            return {"ok": True, "safe": self._store.restore(got[0])}
+        except Problem as e:
+            return {"error": str(e)}
+
+    # --- программы ---
+    def _apps(self, found):
+        icons = self._store.cached_all("icon:")
+        return [{"id": a["id"], "name": a["name"], "icon": icons.get(a["id"])} for a in found]
+
+    def programs(self):
+        found = [{"id": a["id"], "name": a["name"]} for a in programs.installed(fresh=True).values()]
+        self._store.cache("programs", found)
+        return self._apps(found)
+
+    def program_icons(self, ids):
+        out = {}
+        for i in ids:
+            out[i] = programs.icon(i)
+            self._store.cache("icon:" + i, out[i])
+        return out
+
+    def launch(self, app_id):
+        return programs.launch(app_id)
+
+    def launch_set(self, items):
+        """Открывает программы и сайты по порядку, возвращает имена тех, что не открылись."""
+        bad = []
+        for i in items:
+            if "app" in i:
+                ok = programs.launch(i["app"]) != "missing"
+            else:
+                ok = str(i.get("url", "")).lower().startswith(("http://", "https://"))
+                if ok:
+                    try:
+                        os.startfile(i["url"])
+                    except OSError:
+                        ok = False
+            if not ok:
+                bad.append(i.get("name", ""))
+            time.sleep(0.3)  # чтобы окна открывались в заданном порядке
+        return bad
+
+    # --- музыка, громкость, нагрузка ---
+    def sound(self):
+        return desk.sound()
+
+    def set_volume(self, name, value):
+        desk.set_volume(name, value)
+
+    def set_device(self, device_id):
+        desk.set_device(device_id)
+
+    def media(self, what):
+        desk.press(what)
+
+    def load(self):
+        return desk.load()
+
+    # --- скриншот ---
+    def shot(self):
+        """Прячет окно Yupi, снимает экран и возвращает окно."""
+        w = webview.windows[0]
+        w.minimize()
+        time.sleep(0.5)  # дождаться, пока окно свернётся
+        try:
+            return desk.grab()
+        except OSError:
+            return {"error": "Не удалось снять экран"}
+        finally:
+            w.restore()
+
+    def _picture(self, url, act):
+        try:
+            return {"ok": act(desk.picture(url))}
+        except Problem as e:
+            return {"error": str(e)}
+
+    def shot_copy(self, url):
+        return self._picture(url, desk.copy_picture)
+
+    def shot_text(self, url):
+        return self._picture(url, desk.read_text)
+
+    def shot_save(self, url):
+        got = webview.windows[0].create_file_dialog(
+            webview.FileDialog.SAVE, save_filename=f"Скриншот {time.strftime('%Y-%m-%d %H-%M-%S')}.png",
+            file_types=("PNG (*.png)",))
+        if not got:
+            return None
+        path = Path(got if isinstance(got, str) else got[0])
+        try:
+            path.write_bytes(desk.picture(url))
+        except OSError:
+            return {"error": "Не удалось сохранить файл"}
+        return {"ok": path.name}
+
+    # --- напоминания ---
+    def snooze(self, key):
+        self._reminders.snooze(key)
+
+    def toast(self, title, text):
+        """Уведомление Windows, если окно Yupi не перед глазами."""
+        w = webview.windows[0]
+        if desk.in_front(w.title):
+            return
+
+        def opened():
+            w.restore()
+            w.show()
+
+        try:
+            desk.toast(title, text, opened)
+        except OSError:
+            pass  # уведомления выключены в Windows, напоминание останется в окне
+
+    # --- Google ---
+    def _cloud(self, act):
+        """{ok} или {error, expired}; error off: нет связи."""
+        try:
+            return {"ok": act()}
+        except Problem as e:
+            return {"error": str(e), "expired": self._google.expired}
+        except Exception:  # обрыв связи или неожиданный ответ: попробуем в следующий раз
+            return {"error": "off", "expired": self._google.expired}
+
+    def google_status(self):
+        return {**self._google.status(), "events": self._store.cached("gcal")[0] or [], "accounts": self._accounts.status()}
+
+    def google_login(self, title, text, extra=False, email=""):
+        """extra: дополнительный аккаунт только ради календаря."""
+        page = (title, text)
+        r = self._cloud(lambda: self._accounts.add(page, email) if extra else self._accounts.login_main(page))
+        w = webview.windows[0]
+        w.restore()
+        w.show()
+        return r
+
+    def google_events(self):
+        """{events, accounts}: у каждого аккаунта своё состояние."""
+        found, errors = self._accounts.events(self._store.cached("gcal")[0] or [])
+        self._store.cache("gcal", found)
+        return {"events": found, "accounts": self._accounts.status(errors)}
+
+    def google_remove(self, email):
+        """Отключает дополнительный аккаунт на этом компьютере, в самом Google ничего не меняется."""
+        self._accounts.remove(email)
+
+    def event_save(self, new, old):
+        return self._cloud(lambda: self._accounts.pick(new.get("a")).save_event(new, old))
+
+    def event_delete(self, event_id, email):
+        return self._cloud(lambda: self._accounts.pick(email).delete_event(event_id))
+
+    def sync(self, admin_too, defaults):
+        return self._cloud(lambda: self._sync.run(admin_too, defaults))
+
+    def sync_done(self, keys):
+        self._sync.done(keys)
+
+    def quit(self):
+        """Обычное закрытие: последние правки сохранятся и уйдут в Drive."""
+        webview.windows[0].destroy()
+
+    # Отключено: кнопка «Выйти» теперь только закрывает программу, данные остаются.
+    # def sign_out(self):
+    #     """Данные остаются в Drive, поэтому сначала убеждаемся, что они туда попали."""
+    #     def act():
+    #         self._sync.done(list(self._sync.run(bool(self._store.value("asy")))))
+    #         self._google.logout()
+    #         self._store.wipe()
+    #     return self._cloud(act)
+
+    def _last_sync(self):
+        if self._google.saved and not self._google.expired:
+            self._cloud(lambda: self._sync.done(list(self._sync.run(bool(self._store.value("asy"))))))
+
+    # --- админ ---
+    def monitor(self):
+        return self._monitor.snapshot()
+
+    def check_now(self):
+        self._monitor.wake.set()
+
+    def net_tool(self, tool, text):
+        try:
+            return {"text": admin.TOOLS[tool](text)}
+        except Problem as e:
+            return {"error": str(e)}
+        except Exception:
+            return {"error": "Не удалось получить ответ"}
+
+    def connect(self, kind, target):
+        try:
+            admin.connect(kind, target)
+        except Problem as e:
+            return str(e)
+        return None
+
+    # --- погода, курсы, новости ---
+    def live(self, kind, arg, cached_only):
+        """{data, at, error}: error это off (нет интернета), err или готовый текст."""
+        key = "live:" + kind + (":" + arg[0].lower() if kind == "weather" else "")
+        data, at = self._store.cached(key)
+        if cached_only or data and time.time() - at < FRESH[kind] and kind != "news":
+            return {"data": data, "at": at, "error": None}
+        try:
+            data = {"weather": lambda: live.weather(*arg), "rates": live.rates,
+                    "news": lambda: live.news(arg), "popular": live.popular}[kind]()
+            self._store.cache(key, data)
+            return {"data": data, "at": time.time(), "error": None}
+        except Problem as e:
+            return {"data": None, "at": 0, "error": str(e)}
+        except Exception:  # чужой сервис может ответить чем угодно
+            try:
+                socket.getaddrinfo("api.open-meteo.com", 443)
+                error = "err"
+            except OSError:
+                error = "off"
+            return {"data": data, "at": at, "error": error}
+
+    def find_feed(self, url):
+        try:
+            return live.find_feed(url)
+        except Problem as e:
+            return {"error": str(e)}
+
+    # --- сайты и файлы ---
+
+    def site_info(self, url):
+        return site_info(url)
+
+    def pick_files(self, kind):
+        mask = ";".join("*" + e for e in files.KINDS[kind] or (".*",))
+        got = webview.windows[0].create_file_dialog(
+            webview.FileDialog.OPEN, allow_multiple=True, file_types=(f"{NAMES[kind]} ({mask})",))
+        return [files.describe(p) for p in got or []]
+
+    def run_tool(self, tool, paths, options):
+        res = files.run(tool, paths, options)
+        for d in res["done"]:
+            self._made.update([d["path"]] if "path" in d else d.get("group", []))
+        return res
+
+    def pick_folder(self):
+        got = webview.windows[0].create_file_dialog(webview.FileDialog.FOLDER)
+        return got[0] if got else None
+
+    def progress(self):
+        return files.STATE["note"]
+
+    def cancel(self):
+        files.cancel()
+
+    def thumbs(self, path, start):
+        try:
+            return extra.thumbs(path, start)
+        except files.Problem as e:
+            return {"error": str(e)}
+
+    def preview(self, path):
+        return extra.preview(path)
+
+    def undo_rename(self):
+        return extra.undo_rename()
+
+    def open_result(self, path):
+        if path in self._made and os.path.exists(path):
+            os.startfile(path)
+            return True
+        return False
+
+    def reveal_result(self, path):
+        if path in self._made and os.path.exists(path):
+            files.reveal(path)
+            return True
+        return False
+
+
+def on_drop(e):
+    paths = [f.get("pywebviewFullPath") for f in e["dataTransfer"]["files"]]
+    found = [files.describe(p) for p in files.expand(p for p in paths if p)]
+    webview.windows[0].evaluate_js(f"window.yupiDrop({json.dumps(found)})")
+
+
+def bind_drop(window):
+    window.dom.get_element("#drop").events.drop += DOMEventHandler(on_drop, prevent_default=True)
+
+
+def adopt_old_data():
+    """До переименования программа называлась «Пульт»: забираем её данные."""
+    old = DATA.with_name("Pult")
+    if old.exists() and not DATA.exists():
+        try:
+            old.rename(DATA)
+        except OSError:  # старое окно ещё открыто
+            return old
+    return DATA
+
+
+def notes_folder():
+    return Path(shell.SHGetKnownFolderPath(shellcon.FOLDERID_Documents)) / "Yupi" / "Заметки"
+
+
+def already_running(port):
+    """Второе окно перезаписало бы данные первого, поэтому показываем уже открытое."""
+    global _mutex
+    _mutex = win32event.CreateMutex(None, False, f"Yupi-{port}")
+    taken = win32api.GetLastError() == winerror.ERROR_ALREADY_EXISTS
+    with socket.socket() as s:
+        s.settimeout(0.5)
+        taken = taken or s.connect_ex(("127.0.0.1", port)) == 0
+    if taken:
+        h = win32gui.FindWindow(None, "Yupi")
+        if h:
+            try:
+                win32gui.ShowWindow(h, 9)
+                win32gui.SetForegroundWindow(h)
+            except win32gui.error:
+                pass
+    return taken
+
+
+def save_on_close(window, api):
+    """Перед закрытием дожидается, пока интерфейс сохранит последние правки."""
+    done = threading.Event()
+
+    def finish():
+        saved = threading.Event()
+        try:
+            window.evaluate_js("flush().then(()=>{holdSave=true})", lambda _: saved.set())
+            saved.wait(3)
+        except Exception:
+            pass  # страница не загрузилась: сохранять нечего
+        window.hide()
+        last = threading.Thread(target=api._last_sync, daemon=True)
+        last.start()
+        last.join(10)
+        done.set()
+        window.destroy()
+
+    def closing():
+        if done.is_set():
+            return True
+        threading.Thread(target=finish, daemon=True).start()
+        return False
+
+    window.events.closing += closing
+
+
+def main(data=None, notes=None, port=PORT, started=None):
+    if already_running(port):
+        return
+    data = data or adopt_old_data()
+    data.mkdir(parents=True, exist_ok=True)
+    api = Api(Store(data, notes or notes_folder()))
+    window = webview.create_window("Yupi", str(HERE / "ui" / "index.html"), js_api=api,
+                                   width=1360, height=860, min_size=(520, 560))
+    window.events.loaded += lambda: bind_drop(window)
+    save_on_close(window, api)
+    window.events.closed += api._stop.set
+    api._watch()
+    # постоянный порт нужен, чтобы при первом запуске с базой забрать данные из прежнего хранилища окна
+    webview.start(started, window if started else None, private_mode=False, storage_path=str(data), http_port=port)
+
+
+if __name__ == "__main__":
+    main()

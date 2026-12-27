@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yupi для Windows</title>
+<meta name="claude:search" content="Интерактивный макет программы Yupi для Windows: сайты, наборы программ, календарь, дела, заметки, PDF и файлы, раздел администратора, буфер обмена, скриншоты, музыка, погода и курсы. Слева меню, сверху поиск, один оранжевый акцент, три языка. Другие названия: лаунчер, дашборд, стартовая панель.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="nav" aria-label="Разделы"><b translate="no"><span class="lg" style="display:flex"></span><span>Yupi</span></b></nav>
+<div class="shell">
+<header>
+ <div class="cmd">
+  <svg class="i"><use href="#i-find"/></svg>
+  <input id="q" autocomplete="off" placeholder="Программа, сайт или запрос" aria-label="Найти или запустить">
+  <kbd>Ctrl K</kbd>
+  <div id="hits" hidden></div>
+ </div>
+ <button class="btn" id="qnew" title="Быстрая запись" aria-label="Быстрая запись">+ <span>Записать</span></button>
+ <div id="clock" class="num"></div>
+</header>
+<main>
+
+<section class="v" id="v-home">
+ <div class="p" id="sbox" data-b="sites">
+  <div class="row wrap"><h2>Сайты</h2><div class="seg" id="scats"></div><button class="soft push" id="sedit">Изменить</button><button class="btn" id="sadd">Добавить сайт</button></div>
+  <form id="fsite" hidden><input id="surl" required autocomplete="off" placeholder="Адрес, например ya.ru" aria-label="Адрес сайта"><input id="sname" autocomplete="off" placeholder="Название" aria-label="Название сайта"><input id="scat" list="catlist" placeholder="Категория" aria-label="Категория"><datalist id="catlist"></datalist><button class="btn">Сохранить</button><button type="button" class="soft" id="scancel">Отмена</button><div id="logos" aria-live="polite"></div></form>
+  <div id="sites"></div>
+ </div>
+ <div class="setsrow" id="hsets" data-b="sets" aria-label="Наборы программ"></div>
+ <div class="bento">
+  <div class="big8"><div class="p b-apps" data-b="apps"><div class="row"><h2>Программы</h2><a class="more" href="#apps">Все</a></div><div class="apps" id="favs"></div></div>
+   <div class="duo"><div class="p b-todo" data-b="todo"><div class="row"><h2>Дела</h2><small class="push" id="left"></small></div>
+   <ul class="li" id="todos"></ul>
+   <form id="ftodo" class="row" style="margin-top:8px"><input id="todo" placeholder="Завтра 15:00 позвонить" aria-label="Новое дело"><button class="btn">Добавить</button></form></div><div class="p b-weather" data-b="weather" data-net="w"><div class="row"><h2>Погода</h2><small class="city"></small><div class="seg push" id="wmode"><button data-wm="h">Часы</button><button data-wm="d">Дни</button></div></div><div id="wxhome" class="wx" translate="no"></div></div></div></div>
+  <div class="side4"><div class="p b-cal" data-b="cal"><div class="row"><h2 id="miname"></h2><button class="x push" data-mini="-1" aria-label="Предыдущий месяц">←</button><button class="x" data-mini="0" aria-label="Текущий месяц" title="Текущий месяц">•</button><button class="x" data-mini="1" aria-label="Следующий месяц">→</button></div><div id="mini" class="num"></div></div><div class="p b-rates" data-b="rates" data-net="r"><div class="row"><h2>Курсы к евро</h2><a class="more" href="#money">Конвертер</a></div><div class="rates"></div></div></div>
+ </div>
+ <div class="bento low"><div class="p b-news" data-b="news" data-net="n"><div class="row"><h2>Новости</h2><a class="more" href="#news">Все</a></div><ul class="li nh1" id="n3"></ul></div><div class="p b-player" data-b="player"><div class="row"><h2>Музыка</h2><div class="seg push dev" aria-label="Куда выводить звук"></div></div><div id="player"></div></div><div class="p b-admin" data-b="admin"><div class="row"><h2>Админ</h2><a class="more" href="#admin">Открыть</a></div><ul class="li" id="amini"></ul></div></div>
+ <p class="foot mock">Макет: события, погода, курсы, новости, музыка и серверы здесь для примера.</p>
+</section>
+
+<section class="v" id="v-apps" hidden>
+ <div class="top"><h1>Программы</h1><div class="row push wrap"><input id="af" placeholder="Фильтр" aria-label="Фильтр программ" style="width:200px"><button class="btn" id="apick">Выбрать программы</button></div></div>
+ <div class="p"><div class="row wrap"><h2>Наборы</h2><small>Одно нажатие открывает все программы и сайты набора</small></div><div class="setsrow" id="scen"></div></div>
+ <div id="groups"></div>
+</section>
+
+<section class="v" id="v-calendar" hidden>
+ <div class="top"><h1 id="mname"></h1><div class="row push wrap">
+  <div class="seg" id="mode"><button data-m="month">Месяц</button><button data-m="week">Неделя</button></div>
+  <button class="soft" data-step="-1" aria-label="Назад">←</button><button class="soft" data-step="0">Сегодня</button><button class="soft" data-step="1" aria-label="Вперёд">→</button><button class="btn" id="evnew">Новое событие</button></div></div>
+ <form id="fev" class="row wrap" style="margin-bottom:14px"><input id="quick" style="flex:1 1 260px" placeholder="Завтра 15:00 стоматолог" aria-label="Новое событие"><select id="cal" style="width:130px" aria-label="Календарь"></select><button class="soft">Добавить</button></form>
+ <div class="grid"><div class="s8"><div id="month"></div><div id="week" hidden></div></div>
+ <div class="p s4"><div class="row"><h2 id="dname"></h2></div><ul class="li" id="agenda"></ul></div></div>
+</section>
+
+<section class="v" id="v-news" hidden>
+ <div class="top"><h1>Новости</h1><div class="seg push" id="cats"></div></div>
+ <div class="p" id="npop" data-net="p"></div>
+ <div id="ngrid"></div>
+ <p class="foot mock">Настоящие заголовки, снимок от 27 декабря. В готовой программе ленты обновляются сами.</p><p class="foot live" id="nstamp"></p>
+</section>
+
+<section class="v" id="v-notes" hidden>
+ <div class="top"><h1>Заметки</h1><button class="btn push" id="nadd">Новая заметка</button></div>
+ <div class="notes"><aside class="p"><input id="nf" placeholder="Поиск" aria-label="Поиск по заметкам" style="margin-bottom:8px"><div id="nlist"></div></aside>
+ <div class="p"><div class="row"><input id="ntitle" aria-label="Заголовок"><button class="soft" id="ndel">Удалить</button></div><textarea id="note" aria-label="Текст заметки"></textarea><small>Сохраняется автоматически</small></div></div>
+</section>
+
+<section class="v" id="v-files" hidden>
+ <div class="top"><h1>PDF и файлы</h1></div>
+ <div id="gcat"></div>
+ <div class="work" id="work"><div class="p" id="tools"></div>
+ <div class="p" id="bench"><div id="bhead"><h2 id="tname"></h2><p id="thint"></p></div><div id="bbody">
+  <h3 id="hfile">Файлы</h3>
+  <div id="drop"><span>Перетащи файлы сюда</span><button class="soft" id="fpick">Выбрать файлы</button></div>
+  <ul class="li" id="flist"></ul><div id="wid"></div>
+  <h3 id="hopt">Настройки</h3><div id="fopts"></div>
+  <div class="row wrap" style="margin-top:20px"><button class="btn" id="fgo"></button><button class="soft" id="fstop" hidden>Стоп</button><small id="fnote"></small></div>
+  <ul class="li" id="fres" aria-live="polite" style="margin-top:14px"></ul></div></div></div>
+</section>
+
+<section class="v" id="v-money" hidden>
+ <div class="top"><h1>Погода и курсы</h1></div>
+ <div class="grid">
+  <div class="p s12" data-net="w"><div class="row"><h2>Погода сейчас</h2><small class="push city"></small></div><div id="wxnow" class="wx" translate="no"></div></div>
+  <div class="p s12" data-net="w"><div class="row"><h2>По часам</h2></div><div id="wxhours" class="wx wtab" translate="no"></div></div>
+  <div class="p s12" data-net="w"><div class="row"><h2>Погода на 7 дней</h2></div><div id="wxdays" class="wx wtab" translate="no"></div></div>
+  <div class="p s7" data-net="r"><div class="row"><h2 id="ctitle"></h2><div class="seg push" id="cur"></div></div><svg id="chart" role="img" aria-label="График курса за 30 дней"></svg></div>
+  <div class="p s5"><div class="row"><h2>Конвертер</h2></div><div class="conv"><input id="amt" inputmode="decimal" value="100" aria-label="Сумма"><select id="from" aria-label="Из валюты"></select><button class="soft" id="swap" aria-label="Поменять местами">⇄</button><select id="to" aria-label="В валюту"></select></div><p class="big num" id="res" style="margin-top:26px;font-size:38px;overflow-wrap:anywhere"></p><small id="res1"></small></div>
+ </div><p class="foot mock">Курсы и прогноз для примера.</p><p class="foot live"><span id="mstamp"></span> <span>Погода: Open-Meteo. Курсы: Frankfurter.</span></p>
+</section>
+
+<section class="v" id="v-admin" hidden>
+ <div class="top"><h1>Админ</h1></div>
+ <div class="seg" id="atabs" style="margin-bottom:14px"></div>
+ <div class="p" id="abody"></div>
+ <p class="foot mock">Серверы, сроки и ответы сети здесь для примера. Калькулятор подсетей уже считает.</p>
+</section>
+
+<section class="v" id="v-clip" hidden>
+ <div class="top"><h1>Буфер и скриншот</h1><div class="seg push" id="ctabs"><button data-ct="hist">История</button><button data-ct="tpl">Шаблоны</button><button data-ct="shot">Скриншот</button></div></div>
+ <div class="p" id="c-hist"><input id="cf" placeholder="Поиск" aria-label="Поиск в истории"><ul class="li" id="clist" style="margin-top:8px"></ul><p class="foot">Скопированное из KeePassXC сюда не попадает.</p></div>
+ <div class="p" id="c-tpl" hidden><div class="row"><h2>Готовые тексты</h2><button class="btn push" id="tnew">Новый шаблон</button></div><ul class="li" id="tlist"></ul></div>
+ <div class="p" id="c-shot" hidden><div class="row wrap"><button class="btn live" id="shnew">Снять экран</button><div class="seg" id="shtools"><button class="live" data-sh="crop">Обрезать</button><button data-sh="arrow">Стрелка</button><button data-sh="box">Рамка</button><button data-sh="text">Текст</button><button data-sh="hide">Скрыть</button></div><button class="soft" id="shundo">Отменить</button><div class="row push wrap"><button class="soft" id="shocr" data-say="В готовой программе текст попадёт в буфер">Распознать текст</button><button class="soft" id="shsave" data-say="В готовой программе картинка сохранится">Сохранить</button><button class="btn" id="shcopy" data-say="В готовой программе картинка попадёт в буфер">Копировать</button></div></div>
+  <svg id="shot" viewBox="0 0 800 450" role="img" aria-label="Пример скриншота"><rect width="800" height="450" fill="#dfe3e8"/><rect x="50" y="40" width="700" height="370" rx="10" fill="#fff"/><path d="M50 50a10 10 0 0 1 10-10h680a10 10 0 0 1 10 10v24H50z" fill="#101113"/><g font-family="Geist,Segoe UI,sans-serif" font-size="18" fill="#101113" translate="no"><text x="70" y="64" font-size="15" fill="#fff">example.com</text><text x="88" y="130" font-size="28" font-weight="600">Server web-01</text><text x="88" y="170">Status: OK</text><text x="88" y="216">Token: 0000-0000</text><text x="88" y="260">CPU 23%</text></g><rect x="88" y="282" width="280" height="12" rx="6" fill="#dfe3e8"/><rect x="88" y="282" width="66" height="12" rx="6" fill="#101113"/><rect x="230" y="190" width="160" height="44" rx="8" fill="#0a5cff" transform="translate(0 130)"/><g id="marks" font-family="Geist,Segoe UI,sans-serif"></g></svg>
+  <small>Рисуй прямо на картинке: выбери инструмент и потяни мышкой</small></div>
+</section>
+
+<section class="v" id="v-system" hidden>
+ <div class="top"><h1>Система</h1></div>
+ <div class="grid">
+  <div class="p s6"><div class="row"><h2>Нагрузка</h2></div><div id="meters"></div></div>
+  <div class="p s6"><div class="row"><h2>Громкость программ</h2><div class="seg push dev" aria-label="Куда выводить звук"></div></div><ul class="li" id="mix"></ul></div>
+  <div class="p s12"><div class="row"><h2>Таймер</h2></div><div class="row wrap"><p class="big num" id="tm" style="font-size:64px;margin-right:20px">25:00</p><button class="btn" id="tgo">Старт</button><button class="soft" data-t="5">5 мин</button><button class="soft" data-t="25">25 мин</button><button class="soft" data-t="50">50 мин</button></div></div>
+ </div><p class="foot mock">Показатели и громкость для примера. Таймер работает.</p>
+</section>
+
+<section class="v" id="v-trash" hidden>
+ <div class="top"><h1>Корзина</h1><button class="soft push" id="bclear">Очистить корзину</button></div>
+ <div class="p"><ul class="li" id="bin"></ul></div>
+</section>
+
+<section class="v" id="v-options" hidden>
+ <div class="top"><h1>Настройки</h1></div>
+ <div class="grid">
+  <div class="p s6"><div class="row"><h2>Язык и вид</h2></div><div class="kv"><div class="seg langs"></div><div class="seg" id="theme"><button data-th="">Как в Windows</button><button data-th="light">Светлая</button><button data-th="dark">Тёмная</button></div><div><p>Тон фона</p><div class="seg" id="tone"><button data-tone="">Песочный</button><button data-tone="milk">Молочный</button><button data-tone="peach">Персиковый</button></div></div><label>Город для погоды<input id="city"></label></div></div>
+  <div class="p s6"><div class="row"><h2>Аккаунт</h2></div><div class="kv"><p id="acct">Вход не выполнен. С аккаунтом Google данные одинаковые на работе и дома.</p><div class="row"><button class="btn" data-show="login" id="acin">Войти через Google</button><button class="soft" data-show="exit" id="acout">Выйти</button></div></div></div>
+  <div class="p s6"><div class="row"><h2>Копия и синхронизация</h2></div><ul class="li"><li><span class="nm">Резервная копия<small id="bakt">Копий пока нет</small></span><button class="soft" data-show="restore">Восстановить</button><button class="btn" data-show="backup">Создать</button></li><li><span class="nm">Google Drive<small id="syt">Нужен вход в аккаунт</small></span><button class="soft" data-show="sync">Синхронизировать</button></li><li><label><input type="checkbox" id="asy">Синхронизировать раздел «Админ»</label></li></ul></div>
+  <div class="p s6"><div class="row"><h2>Календари и обновления</h2></div><ul class="li" id="gcals"></ul><div class="row wrap" style="margin:10px 0"><button class="soft" id="gadd">Добавить аккаунт Google</button><button class="soft live" id="gcb">Обновить</button></div><ul class="li"><li><span class="nm">Версия 0.1<small>Проверка при запуске</small></span><button class="soft" data-show="upd">Проверить</button></li></ul></div>
+  <div class="p s6"><div class="row"><h2>Блоки на главной</h2></div><ul class="li" id="blocks"></ul></div>
+  <div class="p s6 mock"><div class="row"><h2>Просмотр дизайна</h2></div><div class="kv"><p class="dim">Окна, которые в программе появляются сами. Этот блок есть только в макете.</p><div class="row"><button class="soft" data-show="wiz">Первый запуск</button><button class="soft" data-show="quick">Быстрая запись</button><button class="soft" data-show="note">Напоминание</button><button class="soft" data-show="down">Сервер упал</button><button class="soft" data-show="upd">Обновление</button><button class="soft" data-show="quiet">Музыка не играет</button></div><label>Погода, курсы и новости<select id="stsel"><option value="">Всё загружено</option><option value="load">Загрузка</option><option value="off">Нет интернета</option><option value="err">Ошибка</option><option value="none">Пусто</option></select></label></div></div>
+ </div>
+</section>
+</main></div>
+<dialog id="dlg"></dialog><dialog id="fast" aria-label="Быстрая запись"></dialog><dialog id="wiz" aria-label="Первый запуск"></dialog>
+<div id="note1" role="alert" hidden></div>
+<div id="toast" role="status" hidden></div>
+
+<svg hidden><defs>
+<symbol id="i-admin" viewBox="0 0 20 20"><path d="M3 3h14v5H3zM3 12h14v5H3zM6 5.5h.01M6 14.5h.01M10 5.5h4M10 14.5h4"/></symbol>
+<symbol id="i-clip" viewBox="0 0 20 20"><path d="M5 4h10v14H5zM8 2h4v4H8zM8 10h4M8 13h4"/></symbol>
+<symbol id="i-trash" viewBox="0 0 20 20"><path d="M3 5h14M8 5V3h4v2M5 5l1 13h8l1-13M8.5 9v5M11.500 9v5"/></symbol>
+<symbol id="i-bell" viewBox="0 0 20 20"><path d="M4 14h12l-1.500-2V8a4.500 4.500 0 0 0-9 0v4zM8.500 17h3"/></symbol>
+<symbol id="i-pin" viewBox="0 0 20 20"><path d="M7 3h6l-1 5 3 3H5l3-3zM10 11v7"/></symbol>
+<symbol id="i-music" viewBox="0 0 20 20"><path d="M7 15V4l9-2v11"/><circle cx="5" cy="15" r="2"/><circle cx="14" cy="13" r="2"/></symbol>
+<symbol id="i-play" viewBox="0 0 20 20"><path d="M6 4l10 6-10 6z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 20 20"><path d="M7 4v12M13 4v12"/></symbol>
+<symbol id="i-prev" viewBox="0 0 20 20"><path d="M15 4l-8 6 8 6zM5 4v12"/></symbol>
+<symbol id="i-next" viewBox="0 0 20 20"><path d="M5 4l8 6-8 6zM15 4v12"/></symbol>
+<symbol id="i-vol" viewBox="0 0 20 20"><path d="M3 8h3l4-4v12l-4-4H3zM13 7a4 4 0 0 1 0 6"/></symbol>
+
+<symbol id="i-find" viewBox="0 0 20 20"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></symbol>
+<symbol id="i-home" viewBox="0 0 20 20"><path d="m2 10 8-7 8 7M4 9v8h4v-5h4v5h4V9"/></symbol>
+<symbol id="i-apps" viewBox="0 0 20 20"><path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h5v5h-5z"/></symbol>
+<symbol id="i-calendar" viewBox="0 0 20 20"><path d="M3 5h14v12H3zM3 9h14M7 2v4M13 2v4"/></symbol>
+<symbol id="i-news" viewBox="0 0 20 20"><path d="M3 4h14v12H3zM6 8h8M6 12h5"/></symbol>
+<symbol id="i-notes" viewBox="0 0 20 20"><path d="m4 16 1-4 9-9 3 3-9 9zM12 5l3 3"/></symbol>
+<symbol id="i-files" viewBox="0 0 20 20"><path d="M5 2h7l4 4v12H5zM12 2v4h4M8 11h5M8 14h5"/></symbol>
+<symbol id="i-scan" viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4M7 7h6M10 7v7"/></symbol>
+<symbol id="i-img" viewBox="0 0 20 20"><path d="M3 4h14v12H3zM3 14l4-4 3 3 3-3 4 4"/><circle cx="7.5" cy="7.5" r="1"/></symbol>
+<symbol id="i-video" viewBox="0 0 20 20"><path d="M2 5h11v10H2zM13 9l5-3v8l-5-3"/></symbol>
+<symbol id="i-doc" viewBox="0 0 20 20"><path d="M3 5h9M3 9h6M3 13h4M10 14h7M14 11l3 3-3 3"/></symbol>
+<symbol id="i-folder" viewBox="0 0 20 20"><path d="M2 5h6l2 2h8v9H2z"/></symbol>
+<symbol id="i-qr" viewBox="0 0 20 20"><path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h2v2M17 12v5h-3"/></symbol>
+<symbol id="i-money" viewBox="0 0 20 20"><path d="m2 14 5-5 4 3 7-8M13 4h5v5"/></symbol>
+<symbol id="i-system" viewBox="0 0 20 20"><path d="M2 10h4l2-6 4 12 2-6h4"/></symbol>
+<symbol id="i-options" viewBox="0 0 20 20"><path d="M2 6h8M14 6h4M2 14h3M9 14h9"/><circle cx="12" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></symbol>
+</defs></svg>
+<script src="logos.js"></script>
+<script src="applogos.js"></script>
+<script src="words.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>
