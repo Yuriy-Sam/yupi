@@ -28,23 +28,33 @@ const api=()=>window.pywebview?.api?.site_info,info=async u=>{try{return await a
 const norm=v=>{v=v.trim();if(!v)return'';if(!/^https?:\/\//i.test(v))v='https://'+v;return host(v).includes('.')?v:''};
 let sc=get('scat','Все'),sed=false,si=-1,drag=-1;
 const drawS=()=>{const cs=[...new Set(sites.map(s=>s[2]))];if(!cs.includes(sc))sc='Все';
- $('scats').innerHTML=['Все',...cs].map(c=>`<button data-sc="${esc(c)}" aria-pressed="${c==sc}">${esc(c)}</button>`).join('');$('catlist').innerHTML=cs.map(c=>`<option value="${esc(c)}">`).join('');
+ $('scats').innerHTML=['Все',...cs].map(c=>`<button data-sc="${esc(c)}" aria-pressed="${c==sc}">${esc(c)}</button>`).join('');
  $('sbox').classList.toggle('edit',sed);$('sedit').textContent=sed?'Готово':'Изменить';
  $('sites').innerHTML=sites.map((s,i)=>sc!='Все'&&s[2]!=sc?'':sed?`<div class="site" draggable="true" data-i="${i}"><button data-sed="${i}" aria-label="Изменить ${esc(s[0])}">${sic(s)}<span translate="no">${esc(s[0])}</span></button><button class="x" data-sdel="${i}" aria-label="Удалить ${esc(s[0])}">✕</button></div>`:`<a class="site" href="${esc(s[1])}" target="_blank" rel="noopener" title="${esc(s[1])}">${sic(s)}<span translate="no">${esc(s[0])}</span></a>`).join('')||'<p class="dim">Добавь первый сайт</p>'};drawS();
+let myIcon='',iconT=0,cat0=['',''];
+/* категория в форме показана на языке интерфейса, а хранится как была */
+const cats=()=>{const cs=[...new Set(sites.map(s=>s[2]))];$('catlist').innerHTML=cs.map(c=>`<option value="${esc(T(c))}">`).join('')},catOf=v=>v==cat0[1]?cat0[0]:sites.map(s=>s[2]).find(c=>T(c)==v)||v;
+/* адрес особого вида, например calculator://, разрешён, если его не меняли */
+const addr=()=>{const v=$('surl').value.trim();return v&&sites[si]?.[1]==v?v:norm(v)};
 let icons=[],icon,own=false,ask=0,at0,busy=false;
-const drawL=()=>{const n=$('sname').value.trim(),u=norm($('surl').value);$('logos').innerHTML=!u?'<small>Введи адрес: логотип и название подставятся сами</small>':icons.map((x,i)=>`<button type="button" data-logo="${i}" aria-pressed="${icon===x}" aria-label="Логотип ${i+1}">${pic(x)}</button>`).join('')+`<button type="button" data-logo="-1" aria-pressed="${icon===0||!icon&&!busy}" aria-label="Буква вместо логотипа">${letter(n||host(u))}</button><small>${busy?'Ищу логотип и название…':icons.length?'Выбери логотип или букву':api()?'Логотип не нашёлся, будет буква':'Логотип загрузится в самой программе'}</small>`};
-const look=async()=>{const u=norm($('surl').value),me=++ask;icons=[];icon=undefined;busy=false;if(u&&ready(u)){icons=[ready(u)];icon=icons[0]}
+const drawL=()=>{const n=$('sname').value.trim(),u=addr();$('logos').innerHTML=!u?'<small>Введи адрес: логотип и название подставятся сами</small>':icons.map((x,i)=>`<button type="button" data-logo="${i}" aria-pressed="${icon===x}" aria-label="Логотип ${i+1}">${pic(x)}</button>`).join('')+`<button type="button" data-logo="-1" aria-pressed="${icon===0||!icon&&!busy}" aria-label="Буква вместо логотипа">${letter(n||host(u))}</button><small>${busy?'Ищу логотип и название…':icons.length?'Выбери логотип или букву':api()?'Логотип не нашёлся, будет буква':'Логотип загрузится в самой программе'}</small>`};
+const look=async()=>{const u=addr(),me=++ask;icons=myIcon?[myIcon]:[];icon=myIcon||undefined;busy=false;if(u&&ready(u)){icons.push(ready(u));icon??=icons[0]}
  if(u&&!own){const k=sites.find(s=>host(s[1])==host(u));if(!api())$('sname').value=k?k[0]:up(host(u).split('.')[0])}
- if(!u||!api())return drawL();busy=true;drawL();const r=await info(u);if(me!=ask)return;busy=false;icons=[...new Set([...icons,...r.icons])];icon??=icons[0];if(!own&&r.name)$('sname').value=r.name;drawL()};
+ if(!host(u).includes('.')||!api())return drawL();busy=true;drawL();const r=await info(u);if(me!=ask)return;busy=false;icons=[...new Set([...icons,...r.icons])];icon??=icons[0];if(!own&&r.name)$('sname').value=r.name;drawL()};
 $('surl').oninput=()=>{ask++;clearTimeout(at0);at0=setTimeout(look,600)};$('sname').oninput=()=>{own=!!$('sname').value.trim();drawL()};
 const shut=()=>{ask++;clearTimeout(at0);busy=false;$('fsite').hidden=true};
-const sform=i=>{shut();si=i;const s=sites[i]||['','',sc=='Все'?'':sc];$('sname').value=s[0];$('surl').value=s[1];$('scat').value=s[2];own=i>=0;$('fsite').hidden=false;$('surl').focus();
+const sform=i=>{shut();si=i;const s=sites[i]||['','',sc=='Все'?'':sc];$('sname').value=s[0];$('surl').value=s[1];cat0=[s[2],T(s[2])];$('scat').value=cat0[1];cats();myIcon='';$('sicon').value='';own=i>=0;$('fsite').hidden=false;$('surl').focus();
  icons=[];icon=undefined;if(i<0)return drawL();const keep=s[3];look().then(()=>{});if(keep===0)icon=0;else if(keep){icons=[keep,...icons.filter(x=>x!=keep)];icon=keep}drawL()};
+/* своя иконка по ссылке; true, если ссылки нет или картинка загрузилась */
+const takeIcon=async()=>{clearTimeout(iconT);const v=$('sicon').value.trim();if(!v){if(myIcon){icons=icons.filter(x=>x!=myIcon);if(icon==myIcon)icon=icons[0];myIcon='';drawL()}return true}
+ if($('sicon').dataset.ok==v&&myIcon)return true;let r;if(LIVE){try{r=await call('icon_url',v)}catch{r={error:'Картинка не загрузилась. Проверь ссылку'}}}else r={ok:v};
+ if($('sicon').value.trim()!=v)return false;if(r.error){say(r.error);return false}icons=[r.ok,...icons.filter(x=>x!=myIcon&&x!=r.ok)];myIcon=icon=r.ok;$('sicon').dataset.ok=v;drawL();return true};
+$('sicon').oninput=()=>{clearTimeout(iconT);iconT=setTimeout(takeIcon,700)};
 $('sadd').onclick=()=>sform(-1);$('scancel').onclick=shut;$('sedit').onclick=()=>{sed=!sed;shut();drawS()};
 /* логотипы, которых ещё нет, загружаются в фоне */
 const fill=async()=>{if(!api())return;for(const s of [...sites]){if(s[3]!==undefined&&s[3]!==null||ready(s[1]))continue;const r=await info(s[1]);if(r.icons[0]&&sites.includes(s)&&s[3]==null){s[3]=r.icons[0];put('sites',sites);drawS()}}};
-$('fsite').onsubmit=e=>{e.preventDefault();const u=norm($('surl').value);if(!u)return say('Проверь адрес сайта');
- const old=sites[si],s=[$('sname').value.trim()||up(host(u).split('.')[0]),u,$('scat').value.trim()||'Разное'];if(icon!==undefined)s[3]=icon;else if(old&&host(old[1])==host(u)&&old[3])s[3]=old[3];
+$('fsite').onsubmit=async e=>{e.preventDefault();const u=addr();if(!u)return say('Проверь адрес сайта');if(!await takeIcon()||$('fsite').hidden)return;
+ const old=sites[si],s=[$('sname').value.trim()||up(host(u).split('.')[0]),u,catOf($('scat').value.trim())||'Разное'];if(icon!==undefined)s[3]=icon;else if(old&&host(old[1])==host(u)&&old[3])s[3]=old[3];
  if(si<0)sites.push(s);else sites[si]=s;put('sites',sites);if(sc!='Все')sc=s[2];shut();drawS();fill();say('Сохранено: '+s[0])};
 const at=e=>e.target.closest('.site[data-i]');
 $('sites').ondragstart=e=>{const t=at(e);if(t){drag=+t.dataset.i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','')}};
@@ -97,7 +107,10 @@ const cal=()=>{mini();const f=new Date(pick.getFullYear(),pick.getMonth(),1),mon
  $('agenda').innerHTML=ag.map((e,i)=>`<li><button class="ev1" data-ae="${i}"><span class="tag ${cc(e)}"></span><span><span ${own2}>${esc(e.t)}</span><br><small class="num">${span(e)}, ${cals.length>1?esc(cals[ci(e)].email):'Google'}</small></span></button></li>`).join('')||'<li class="dim">Свободный день</li>';all('[data-ae]',$('agenda')).forEach(b=>b.onclick=()=>evDlg(ag[b.dataset.ae]))};
 /* дата и время из текста на трёх языках */
 const DW={'послезавтра':2,'завтра':1,'сегодня':0,prekosutra:2,preksjutra:2,sjutra:1,sutra:1,danas:0,'day after tomorrow':2,tomorrow:1,today:0};
-const when=t=>{let d=today(),any=false,s=540;const m=t.match(/послезавтра|завтра|сегодня|prekosutra|preksjutra|sjutra|sutra|danas|day after tomorrow|tomorrow|today/i);if(m){d=plus(d,DW[m[0].toLowerCase()]);t=t.replace(m[0],'');any=true}
+/* время через n минут от этой: вверх до целой минуты, чтобы не напомнить раньше */
+const soon=n=>{const x=new Date(Math.ceil(Date.now()/6e4+n)*6e4);return{d:plus(x,0),s:x.getHours()*60+x.getMinutes()}},soonT=n=>{const x=soon(n);return key(x.d)+'T'+hm(x.s)};
+const when=t=>{const z=t.match(/(?:^|\s)(?:через|za|in)\s+(\d{1,4})\s*(мин[а-я]*|min[a-z]*|час[а-я]*|ч|sat[a-z]*|h|hours?)\.?(?=\s|$)/i);if(z&&+z[1]){const x=soon(z[1]*(/^m|^м/i.test(z[2])?1:60)),r=t.replace(z[0],' ').replace(/\s+/g,' ').trim();return{...x,any:true,day:true,t:r?up(r):T('Событие')}}
+ let d=today(),any=false,s=540;const m=t.match(/послезавтра|завтра|сегодня|prekosutra|preksjutra|sjutra|sutra|danas|day after tomorrow|tomorrow|today/i);if(m){d=plus(d,DW[m[0].toLowerCase()]);t=t.replace(m[0],'');any=true}
  const h=t.match(/(?:^|\s)(?:(?:в|u|at)\s+)?([01]?\d|2[0-3])[:.]([0-5]\d)(?=\s|$)/i);if(h){s=h[1]*60+ +h[2];t=t.replace(h[0],' ');any=true}t=t.replace(/\s+/g,' ').trim();return{d,s,any,day:!!m,t:t?up(t):T('Событие')}};
 $('fev').onsubmit=e=>{e.preventDefault();const v=$('quick').value.trim();if(!v)return;const w=when(v),d=w.day?w.d:pick;mine.push({id:'m'+Date.now(),k:key(d),s:w.s,e:Math.min(1439,w.s+60),t:w.t,c:'g',a:$('cal').value});put('events',mine);$('quick').value='';pick=d;cal();say('Сохранено')};
 
@@ -106,19 +119,28 @@ let todos=get('todos',LIVE?[]:[[T('Оплатить интернет'),0,key(plu
 const nextRep=t=>{const a=new Date(t[2]),now=new Date;let d=a,n=0;do{n++;d=t[3]=='day'||t[3]=='week'?new Date(a.getFullYear(),a.getMonth(),a.getDate()+n*(t[3]=='day'?1:7),a.getHours(),a.getMinutes()):(()=>{const m=a.getMonth()+n*(t[3]=='year'?12:1),z=new Date(a.getFullYear(),m+1,0).getDate();return new Date(a.getFullYear(),m,Math.min(a.getDate(),z),a.getHours(),a.getMinutes())})()}while(d<=now);return key(d)+'T'+hm(d.getHours()*60+d.getMinutes())};
 const wh=t=>{if(!t[2])return'';const d=new Date(t[2]),k=Math.round((plus(d,0)-today())/864e5);return`<span class="when ${!t[1]&&d<new Date?'late':''}"><span>${k==0?'Сегодня':k==1?'Завтра':up(fmt(d,{day:'numeric',month:'short'}))}</span>, ${t[2].slice(11,16)}${t[3]?` · <span>${{day:'Каждый день',week:'Каждую неделю',month:'Каждый месяц',year:'Каждый год'}[t[3]]}</span>`:''}</span>`};
 const drawT=()=>{$('todos').innerHTML=todos.map((t,i)=>`<li><label class="${t[1]?'done':''}"><input type="checkbox" data-todo="${i}" ${t[1]?'checked':''}><span><span translate="no">${esc(t[0])}</span>${wh(t)}</span></label><button class="x" data-tb="${i}" aria-label="Напоминание и правка"><svg class="i"><use href="#i-bell"/></svg></button><button class="x" data-tdel="${i}" aria-label="Удалить дело">✕</button></li>`).join('')||'<li class="dim">Список пуст</li>';$('left').textContent='Осталось: '+todos.filter(t=>!t[1]).length;put('todos',todos)};drawT();
-$('ftodo').onsubmit=e=>{e.preventDefault();const v=$('todo').value.trim();if(v){const w=when(v);todos.push(w.any?[w.t,0,key(w.d)+'T'+hm(w.s),'']:[v,0]);$('todo').value='';drawT()}};
+$('ftodo').onsubmit=e=>{e.preventDefault();const v=$('todo').value.trim();const n=Math.round(+$('tmin').value);if(v){const w=when(v),at=n>0?soonT(n):w.any?key(w.d)+'T'+hm(w.s):'';todos.push(at?[w.t,0,at,'']:[v,0]);$('todo').value=$('tmin').value='';drawT();if(n>0)say('Напомню в '+at.slice(11))}};
 
-const E={USD:1.17,RSD:117.2,RUB:94.3},R={EUR:1,USD:1/1.17,RSD:1/117.2,RUB:1/94.3},ser={};
+const E={USD:1.17,CAD:1.54,UAH:48.1},R={EUR:1},ser={};for(const c in E)R[c]=1/E[c];
 Object.keys(E).forEach((c,k)=>ser[c]=Array.from({length:30},(_,i)=>E[c]*(1+(Math.sin(i/3.1+k*2)-Math.sin(29/3.1+k*2))*.006+(i-29)*(k-1)*.0005)));
 const path=(a,w,h,p=2)=>{const lo=Math.min(...a),hi=Math.max(...a);return a.map((v,i)=>(i?'L':'M')+(i/(a.length-1)*w).toFixed(1)+' '+(h-p-(v-lo)/(hi-lo||1)*(h-2*p)).toFixed(1)).join('')};
 const ru=(n,d=2)=>n.toLocaleString(LOC[lang],{minimumFractionDigits:d,maximumFractionDigits:d});
-const money=()=>{weather();document.querySelector('.rates').innerHTML=Object.keys(ser).map(c=>{const a=ser[c],p=(a[29]/a[22]-1)*100;return`<div class="rate"><span>${c}</span><svg viewBox="0 0 100 30" preserveAspectRatio="none"><path d="${path(a,100,30)}" fill="none" stroke="var(--ink)" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg><b class="num">${ru(E[c])}<small>${p<0?'−':'+'}${ru(Math.abs(p))}% за неделю</small></b></div>`}).join('');};money();
-let cur='USD';$('cur').innerHTML=Object.keys(ser).map(c=>`<button data-c="${c}">${c}</button>`).join('');
-const chart=()=>{const s=$('chart'),w=s.clientWidth,h=230,a=ser[cur];$('ctitle').textContent=`1 EUR = ${ru(E[cur])} ${cur}`;press($('cur'),b=>b.dataset.c==cur);if(!w)return;const hi=Math.max(...a),lo=Math.min(...a),t=(x,y,v,n='start')=>`<text x="${x}" y="${y}" text-anchor="${n}" font-size="13" fill="var(--dim)">${v}</text>`;
+/* к евро: сколько валюты дают за 1 EUR; к гривне: сколько гривен стоит 1 EUR, USD, CAD */
+const PAIRS={EUR:['USD','CAD','UAH'],UAH:['EUR','USD','CAD'],Kripto:['BTC','ETH','SOL']};
+/* цены монет в долларах за 30 дней; пусто, пока не загрузились */
+let cry=LIVE?{}:Object.fromEntries([['BTC',49900],['ETH',1600],['SOL',60]].map(([c,v],k)=>[c,ser.USD.map((x,i)=>v*(1+Math.sin(i/2.3+k)*.03-Math.sin(29/2.3+k)*.03))])),cryBad=false;let rbase=get('rbase','EUR'),cur='USD';if(!PAIRS[rbase])rbase='EUR';
+const line=c=>rbase=='Kripto'?cry[c]:rbase=='EUR'?ser[c]:ser.UAH.map((v,i)=>c=='EUR'?v:v/ser[c][i]);
+const drawBase=()=>{if(!PAIRS[rbase].includes(cur))cur=PAIRS[rbase][0];all('.rbase').forEach(e=>e.innerHTML=Object.keys(PAIRS).map(b=>`<button data-rb="${b}" aria-pressed="${b==rbase}">${b=='Kripto'?'Крипто':b}</button>`).join(''));$('cur').innerHTML=PAIRS[rbase].map(c=>`<button data-c="${c}">${c}</button>`).join('')};drawBase();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rb]')?.dataset.rb;if(b){rbase=b;put('rbase',b);drawBase();money();chart()}});
+const money=()=>{weather();document.querySelector('.rates').innerHTML=rbase=='Kripto'&&!cry.BTC?`<p class="dim">${cryBad?'Курс криптовалют не загрузился':'Загружаю…'}</p>`:PAIRS[rbase].map(c=>{const a=line(c),p=(a[29]/a[22]-1)*100;return`<div class="rate"><span>${rbase=='EUR'?c:'1 '+c}</span><svg viewBox="0 0 100 30" preserveAspectRatio="none"><path d="${path(a,100,30)}" fill="none" stroke="var(--ink)" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg><b class="num">${rbase=='Kripto'?'$ ':''}${ru(a[29])}<small>${p<0?'−':'+'}${ru(Math.abs(p))}% за неделю</small></b></div>`}).join('');};money();
+const chart=()=>{const s=$('chart'),w=s.clientWidth,h=230,a=line(cur);if(!a){$('ctitle').textContent=cryBad?'Курс криптовалют не загрузился':'Загружаю…';s.innerHTML='';press($('cur'),b=>b.dataset.c==cur);return}$('ctitle').textContent=rbase=='Kripto'?`1 ${cur} = ${ru(a[29])} USD`:rbase=='EUR'?`1 EUR = ${ru(a[29])} ${cur}`:`1 ${cur} = ${ru(a[29])} UAH`;press($('cur'),b=>b.dataset.c==cur);if(!w)return;const hi=Math.max(...a),lo=Math.min(...a),t=(x,y,v,n='start')=>`<text x="${x}" y="${y}" text-anchor="${n}" font-size="13" fill="var(--dim)">${v}</text>`;
  s.innerHTML=t(0,14,T('Максимум')+' '+ru(hi))+t(0,h-26,T('Минимум')+' '+ru(lo))+t(0,h-4,fmt(plus(today(),-29),{day:'numeric',month:'short'}))+t(w,h-4,T('Сегодня'),'end')+`<g transform="translate(0 26)"><path d="${path(a,w-8,150,6)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/><circle cx="${w-8}" cy="${path(a,w-8,150,6).split(' ').pop()}" r="6" fill="var(--go)"/></g>`};
 const ro=new ResizeObserver(chart);ro.observe($('chart'));
-$('from').innerHTML=$('to').innerHTML=Object.keys(R).map(c=>`<option>${c}</option>`).join('');$('to').value='USD';
-const conv=()=>{const n=parseFloat($('amt').value.replace(/\s/g,'').replace(',','.')),f=$('from').value,t=$('to').value;$('res').textContent=isNaN(n)?'Введи сумму':ru(n*R[f]/R[t])+' '+t;$('res1').textContent=isNaN(n)?'':`1 ${f} = ${ru(R[f]/R[t],4)} ${t}`};
+/* монеты появляются в конвертере, когда известна их цена */
+const curs=()=>{for(const c in cry)R[c]=cry[c][29]*R.USD;for(const[i,d]of[['from','EUR'],['to','USD']]){const v=$(i).value||d;$(i).innerHTML=Object.keys(R).map(c=>`<option>${c}</option>`).join('');$(i).value=v}};curs();
+/* мелкие суммы вроде 0,00026 BTC не округляем до нуля */
+const num1=(v,d)=>v&&Math.abs(v)<1?v.toLocaleString(LOC[lang],{maximumSignificantDigits:4}):ru(v,d);
+const conv=()=>{const n=parseFloat($('amt').value.replace(/\s/g,'').replace(',','.')),f=$('from').value,t=$('to').value;$('res').textContent=isNaN(n)?'Введи сумму':num1(n*R[f]/R[t],2)+' '+t;$('res1').textContent=isNaN(n)?'':`1 ${f} = ${num1(R[f]/R[t],4)} ${t}`};
 ['amt','from','to'].forEach(i=>$(i).oninput=conv);$('swap').onclick=()=>{const a=$('from').value;$('from').value=$('to').value;$('to').value=a;conv()};conv();
 
 

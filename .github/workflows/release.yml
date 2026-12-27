@@ -1,0 +1,31 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Номер тега совпадает с version.txt
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(cat version.txt)"
+      - run: pip install -r requirements.txt pyinstaller==6.22.3
+      - run: pyinstaller yupi.spec --noconfirm --log-level WARN
+      - run: choco install innosetup --no-progress -y
+      - name: Установщик
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp setup.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Выпуск
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "dist/Yupi-Setup-$(cat version.txt).exe" --title "Yupi $(cat version.txt)" --notes-file notes.md

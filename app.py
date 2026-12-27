@@ -1,15 +1,18 @@
 """Yupi: окно программы. Интерфейс лежит в ui/index.html."""
+import ctypes
 import json
 import os
 import socket
+import sys
 import threading
 import time
 from pathlib import Path
 
+import bottle
+import pywintypes
 import webview
 import win32api
 import win32event
-import win32gui
 import winerror
 from webview.dom import DOMEventHandler
 from win32com.shell import shell, shellcon
@@ -21,14 +24,16 @@ import extra
 import files
 import live
 import programs
-from sites import site_info
+import tray
+import update
+from sites import picture, site_info
 from store import Problem, Store
 from sync import Sync
 
 HERE = Path(__file__).parent
 PORT = 47821
 # сколько секунд ответ сети считается свежим
-FRESH = {"weather": 600, "rates": 3000, "news": 300, "popular": 300}
+FRESH = {"weather": 600, "rates": 3000, "crypto": 240, "news": 300, "popular": 300}
 DATA = Path(os.environ["LOCALAPPDATA"]) / "Yupi"
 NAMES = {"pdf": "PDF", "img": "Картинки", "doc": "Документы Office", "scan": "PDF и картинки",
          "media": "Видео и звук", "zip": "Архивы ZIP", "any": "Все файлы"}
@@ -43,6 +48,7 @@ class Api:
         self._reminders = desk.Reminders(store, lambda items: self._tell("remind", items))
         self._monitor = admin.Monitor(store, self._tell, self._reminders.once)
         self._stop = threading.Event()
+        self._tray, self._leaving, self._found, self._args = None, False, None, ()
         self._accounts = account.Accounts(store.folder)
         self._google = self._accounts.main
         self._sync = Sync(store, self._google)
@@ -58,6 +64,43 @@ class Api:
         for run, args in ((self._reminders.run, (self._stop,)), (self._monitor.run, (self._stop,)),
                           (desk.watch_clip, (self._stop, lambda text: self._tell("clipped", text)))):
             threading.Thread(target=run, args=args, daemon=True).start()
+
+    # --- окно, автозапуск, обновление ---
+    def started(self):
+        """Интерфейс загрузился."""
+        update.confirm(self._store.folder)
+        return {"version": update.VERSION, "autostart": tray.autostart(), "returned": "--returned" in sys.argv,
+                "hidden": not webview.windows[0].native.Visible}
+
+    def autostart(self, on):
+        try:
+            return tray.autostart(bool(on))
+        except OSError:
+            return tray.autostart()
+
+    def update_check(self):
+        try:
+            self._found = update.check()
+            return {"ok": self._found and {k: self._found[k] for k in ("version", "notes")}}
+        except Exception:
+            return {"error": "Нет связи с GitHub"}
+
+    def update_install(self):
+        """Скачивает найденное обновление, сохраняет копию данных и закрывает Yupi: дальше работает update.helper."""
+        if not update.FROZEN:
+            return {"error": "Обновление работает только в установленной программе"}
+        folder = self._store.folder
+        try:
+            setup = update.download(self._found, folder / "update", lambda pct: self._tell("updating", pct))
+            (folder / "copies").mkdir(exist_ok=True)
+            self._store.backup(folder / "copies" / f"before-{self._found['version']}.zip")
+            update.hand_over(setup, folder, self._args)
+        except Problem as e:
+            return {"error": str(e)}
+        except OSError:
+            return {"error": "Не удалось загрузить обновление"}
+        self.quit()
+        return {"ok": True}
 
     # --- данные ---
     def load_data(self):
@@ -188,12 +231,8 @@ class Api:
         if desk.in_front(w.title):
             return
 
-        def opened():
-            w.restore()
-            w.show()
-
         try:
-            desk.toast(title, text, opened)
+            desk.toast(title, text, lambda: tray.show(w))
         except OSError:
             pass  # уведомления выключены в Windows, напоминание останется в окне
 
@@ -214,9 +253,7 @@ class Api:
         """extra: дополнительный аккаунт только ради календаря."""
         page = (title, text)
         r = self._cloud(lambda: self._accounts.add(page, email) if extra else self._accounts.login_main(page))
-        w = webview.windows[0]
-        w.restore()
-        w.show()
+        tray.show(webview.windows[0])
         return r
 
     def google_events(self):
@@ -242,7 +279,8 @@ class Api:
         self._sync.done(keys)
 
     def quit(self):
-        """Обычное закрытие: последние правки сохранятся и уйдут в Drive."""
+        """Закрывает программу совсем: последние правки сохранятся и уйдут в Drive."""
+        self._leaving = True
         webview.windows[0].destroy()
 
     # Отключено: кнопка «Выйти» теперь только закрывает программу, данные остаются.
@@ -285,10 +323,12 @@ class Api:
         """{data, at, error}: error это off (нет интернета), err или готовый текст."""
         key = "live:" + kind + (":" + arg[0].lower() if kind == "weather" else "")
         data, at = self._store.cached(key)
+        if kind == "rates" and data and set(data["ser"]) != set(live.CURRENCIES):
+            data, at = None, 0  # сохранено прежней версией, где валют было меньше
         if cached_only or data and time.time() - at < FRESH[kind] and kind != "news":
             return {"data": data, "at": at, "error": None}
         try:
-            data = {"weather": lambda: live.weather(*arg), "rates": live.rates,
+            data = {"weather": lambda: live.weather(*arg), "rates": live.rates, "crypto": live.crypto,
                     "news": lambda: live.news(arg), "popular": live.popular}[kind]()
             self._store.cache(key, data)
             return {"data": data, "at": time.time(), "error": None}
@@ -312,6 +352,13 @@ class Api:
 
     def site_info(self, url):
         return site_info(url)
+
+    def icon_url(self, url):
+        """Своя иконка сайта по ссылке на картинку."""
+        try:
+            return {"ok": picture(url)}
+        except Problem as e:
+            return {"error": str(e)}
 
     def pick_files(self, kind):
         mask = ";".join("*" + e for e in files.KINDS[kind] or (".*",))
@@ -366,6 +413,19 @@ def on_drop(e):
     webview.windows[0].evaluate_js(f"window.yupiDrop({json.dumps(found)})")
 
 
+def no_cache():
+    """Запрещает окну запоминать файлы интерфейса: после обновления оно показало бы старые.
+    pywebview ставит этот запрет сам, но его ответ с файлом теряет заголовки."""
+    plain = bottle.static_file
+
+    def fresh(*args, **kwargs):
+        answer = plain(*args, **kwargs)
+        answer.set_header("Cache-Control", "no-store")
+        return answer
+
+    bottle.static_file = fresh
+
+
 def bind_drop(window):
     window.dom.get_element("#drop").events.drop += DOMEventHandler(on_drop, prevent_default=True)
 
@@ -394,18 +454,24 @@ def already_running(port):
         s.settimeout(0.5)
         taken = taken or s.connect_ex(("127.0.0.1", port)) == 0
     if taken:
-        h = win32gui.FindWindow(None, "Yupi")
-        if h:
-            try:
-                win32gui.ShowWindow(h, 9)
-                win32gui.SetForegroundWindow(h)
-            except win32gui.error:
-                pass
+        try:  # открытая программа сама покажет окно, даже если она в трее
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)
+            win32event.SetEvent(win32event.OpenEvent(win32event.EVENT_MODIFY_STATE, False, f"Yupi-show-{port}"))
+        except pywintypes.error:
+            pass
     return taken
 
 
+def answer_second(window, port, stop):
+    """Ждёт, когда Yupi запустят второй раз, и показывает уже открытое окно."""
+    call = win32event.CreateEvent(None, False, False, f"Yupi-show-{port}")
+    while not stop.is_set():
+        if win32event.WaitForSingleObject(call, 1000) == win32event.WAIT_OBJECT_0:
+            tray.show(window)
+
+
 def save_on_close(window, api):
-    """Перед закрытием дожидается, пока интерфейс сохранит последние правки."""
+    """Крестик прячет окно в трей. При выходе сначала сохраняются последние правки."""
     done = threading.Event()
 
     def finish():
@@ -419,33 +485,64 @@ def save_on_close(window, api):
         last = threading.Thread(target=api._last_sync, daemon=True)
         last.start()
         last.join(10)
+        if api._tray:
+            api._tray.remove()
         done.set()
         window.destroy()
 
     def closing():
-        if done.is_set():
+        if done.is_set() or ctypes.windll.user32.GetSystemMetrics(0x2000):  # Windows выключается: не задерживаем
             return True
+        if api._tray and not api._leaving:
+            window.hide()
+            if not api._store.value("trayed"):
+                api._store.save({"trayed": "1"})
+                threading.Thread(target=api._tell, args=("trayed", None), daemon=True).start()
+            return False
         threading.Thread(target=finish, daemon=True).start()
         return False
 
     window.events.closing += closing
 
 
-def main(data=None, notes=None, port=PORT, started=None):
+def main(data=None, notes=None, port=PORT, started=None, hidden=False, args=()):
     if already_running(port):
         return
     data = data or adopt_old_data()
     data.mkdir(parents=True, exist_ok=True)
+    update.clean(data)
     api = Api(Store(data, notes or notes_folder()))
+    api._args = args
     window = webview.create_window("Yupi", str(HERE / "ui" / "index.html"), js_api=api,
-                                   width=1360, height=860, min_size=(520, 560))
-    window.events.loaded += lambda: bind_drop(window)
+                                   width=1360, height=860, min_size=(520, 560), hidden=hidden)
+
+    def loaded():
+        bind_drop(window)
+        if not api._tray:
+            api._tray = tray.Tray(window, lambda: api._store.value("lang"), api.quit, lambda x: api._tell("sleeping", x))
+
+    window.events.loaded += loaded
+    no_cache()
+    threading.Thread(target=answer_second, args=(window, port, api._stop), daemon=True).start()
     save_on_close(window, api)
     window.events.closed += api._stop.set
     api._watch()
     # постоянный порт нужен, чтобы при первом запуске с базой забрать данные из прежнего хранилища окна
-    webview.start(started, window if started else None, private_mode=False, storage_path=str(data), http_port=port)
+    webview.start(started, window if started else None, private_mode=False, storage_path=str(data), http_port=port,
+                  icon=tray.ICON)
+
+
+def run(argv):
+    if argv[:1] == ["--update"]:
+        return update.helper(*argv[1:])
+    if "--folder" in argv:  # отдельные данные и порт: для проверки рядом с обычной программой
+        folder = Path(argv[argv.index("--folder") + 1])
+        account.PLACE = "Yupi проверка"  # чужой для неё настоящий вход в Google не нужен
+        return main(folder / "data", folder / "notes", PORT + 1, hidden="--tray" in argv, args=("--folder", str(folder)))
+    main(hidden="--tray" in argv)
 
 
 if __name__ == "__main__":
-    main()
+    if update.FROZEN:  # иначе папка сборки достанется программам, которые запускает Yupi
+        ctypes.windll.kernel32.SetDllDirectoryW(None)
+    run(sys.argv[1:])

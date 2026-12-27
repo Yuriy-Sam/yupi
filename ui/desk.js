@@ -8,15 +8,15 @@ function takeSound(r){S=r;const t=r.track;quiet=t?0:1;if(t){play=t.playing;nowT=
  const n=JSON.stringify([quiet,play,nowT.t,t?.artist,!!nowT.a,vol,mix,DEV,dev,lang]);
  if(n!=sig&&!document.activeElement?.matches('[data-devs]')){sig=n;drawM()}else if(!quiet&&$('mpos')){$('mpos').textContent=nowT.s;$('mbar').style.width=nowT.p+'%'}}
 let soundT=0;async function askSound(){clearTimeout(soundT);const v=location.hash.slice(1)||'home';
- if(!document.hidden&&(v=='home'&&!off.includes('player')||v=='system'))try{takeSound(await call('sound'))}catch{}
- if(!document.hidden&&v=='system')try{const l=await call('load'),gb=b=>b/2**30,m=(n,a,b)=>[n,a/b*100,ru(gb(a),gb(b)<100?1:0)+' из '+ru(gb(b),0)+' ГБ'];drawLoad([['Процессор',l.cpu,Math.round(l.cpu)+'%'],m('Память',...l.mem),...l.disks.map(d=>m('Диск '+d[0],d[1],d[2]))])}catch{}
+ if(!document.hidden&&!asleep&&(v=='home'&&!off.includes('player')||v=='system'))try{takeSound(await call('sound'))}catch{}
+ if(!document.hidden&&!asleep&&v=='system')try{const l=await call('load'),gb=b=>b/2**30,m=(n,a,b)=>[n,a/b*100,ru(gb(a),gb(b)<100?1:0)+' из '+ru(gb(b),0)+' ГБ'];drawLoad([['Процессор',l.cpu,Math.round(l.cpu)+'%'],m('Память',...l.mem),...l.disks.map(d=>m('Диск '+d[0],d[1],d[2]))])}catch{}
  clearTimeout(soundT);soundT=setTimeout(askSound,1500)}
 async function pressM(d){if(d=='0'){play=!play;drawM()}try{await call('media',d=='0'?'toggle':d=='1'?'next':'prev')}catch{}setTimeout(askSound,400)}
 /* пока ползунок двигают, отправляем только последнее значение */
 let volQ=new Map,volBusy=false;async function sendVol(){if(volBusy)return;volBusy=true;while(volQ.size){const[n,v]=volQ.entries().next().value;volQ.delete(n);try{await call('set_volume',n,v)}catch{say('Не удалось изменить громкость')}}volBusy=false}
 document.addEventListener('input',e=>{const d=e.target.dataset;if(d.vol||d.mx){grip=Date.now();sig='';volQ.set(d.vol?null:mix[d.mx][0],+e.target.value);sendVol()}});
 document.addEventListener('change',async e=>{if(e.target.matches('[data-devs]')){const i=+e.target.value;e.target.blur();sig='';try{await call('set_device',S.devices[i].id)}catch{}askSound()}});
-addEventListener('hashchange',askSound);document.addEventListener('visibilitychange',askSound);
+let asleep=false;window.sleeping=on=>{asleep=on;if(!on)askSound()};addEventListener('hashchange',askSound);document.addEventListener('visibilitychange',askSound);
 
 /* буфер: закреплённые записи не вытесняются */
 function clipped(t){const i=clips.findIndex(c=>c[0]==t),p=i<0?0:clips.splice(i,1)[0][1];clips.unshift([t,p]);let n=0;clips=clips.filter(c=>c[1]||++n<=100);put('clips',clips);drawC()}

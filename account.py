@@ -25,6 +25,7 @@ EVENTS = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
 FILES = "https://www.googleapis.com/drive/v3/files"
 UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
 FILE = "yupi.json"
+PLACE = "Yupi Google"  # под каким именем вход лежит в Windows
 
 
 class Expired(Problem):
@@ -45,8 +46,8 @@ def http(method, url, data=None, headers=None, timeout=20):
 class Vault:
     """Диспетчер учётных данных Windows: вход хранится там, а не в базе и не в копиях."""
 
-    def __init__(self, target="Yupi Google"):
-        self.target = target
+    def __init__(self, target=""):
+        self.target = target or PLACE
 
     def load(self):
         try:
@@ -260,10 +261,8 @@ class Google:
 
 class Accounts:
     """Главный аккаунт (календарь и синхронизация) и дополнительные, от которых нужен только календарь."""
-    PREFIX = "Yupi Google: "
-
     def __init__(self, folder, vault=Vault):
-        self.folder, self.vault = folder, vault
+        self.folder, self.vault, self.prefix = folder, vault, PLACE + ": "
         self.main, self.extra = Google(folder, vault()), {}
         for target in self._targets():
             g = Google(folder, vault(target), (CALENDAR,))
@@ -272,7 +271,7 @@ class Accounts:
 
     def _targets(self):
         try:
-            return [c["TargetName"] for c in win32cred.CredEnumerate(self.PREFIX + "*", 0)]
+            return [c["TargetName"] for c in win32cred.CredEnumerate(self.prefix + "*", 0)]
         except pywintypes.error:  # дополнительных аккаунтов нет
             return []
 
@@ -294,7 +293,7 @@ class Accounts:
 
         g = Google(self.folder, _Nowhere(), (CALENDAR,))
         got = g.login(page, accept=accept, hint=email)
-        g.vault = self.vault(self.PREFIX + got)
+        g.vault = self.vault(self.prefix + got)
         g.vault.save(g.saved)
         self.extra[got] = g
         return got

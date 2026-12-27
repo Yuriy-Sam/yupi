@@ -1,5 +1,6 @@
 """Название и логотипы сайта по его адресу."""
 import base64
+import io
 import json
 import re
 import urllib.request
@@ -7,6 +8,10 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from urllib.parse import quote, urljoin, urlsplit
+
+from PIL import Image
+
+from store import Problem
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/140.0 Safari/537.36")
@@ -91,6 +96,33 @@ def load_icon(url):
     except Exception:
         pass
     return None
+
+
+def picture(url):
+    """Картинка по ссылке пользователя, уменьшенная до размера иконки."""
+    url = url.strip()
+    if "://" not in url and not url.startswith("data:"):
+        url = "https://" + url
+    try:
+        if url.startswith("data:image/"):
+            with urllib.request.urlopen(url) as r:
+                data = r.read()
+        else:
+            data, _, _ = fetch(url, 10_000_000)
+    except Exception as e:
+        raise Problem("Картинка не загрузилась. Проверь ссылку") from e
+    kind = mime(data)
+    if kind == "image/svg+xml" and len(data) <= MAX_ICON:
+        return f"data:{kind};base64," + base64.b64encode(data).decode()
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            im = im.convert("RGBA")
+            im.thumbnail((192, 192))
+            out = io.BytesIO()
+            im.save(out, "PNG")
+    except Exception as e:  # страница вместо картинки, слишком большой или повреждённый файл
+        raise Problem("По этой ссылке нет картинки") from e
+    return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
 
 
 def pick_name(head, host):

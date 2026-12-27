@@ -103,10 +103,10 @@ input[type=checkbox]:checked{background:var(--ink) center/14px no-repeat;border-
 #gcat button{background:var(--panel);border-radius:12px;padding:14px;text-align:left;display:grid;gap:10px;align-content:start;font-weight:600;line-height:1.2}
 #gcat button:hover{background:var(--hover)}#gcat small{display:block;font-weight:400;margin-top:4px;line-height:1.3}
 #gcat .gi{width:38px;height:38px;border-radius:10px;background:var(--ink);color:var(--bg);display:grid;place-items:center}
-#gcat [aria-pressed=true],#gcat [aria-pressed=true] small{background:var(--go);color:#101113}#gcat [aria-pressed=true] .gi{background:#101113;color:#fff}
+#gcat button[aria-pressed=true]{background:var(--go);color:#101113}#gcat [aria-pressed=true] small{color:inherit}#gcat [aria-pressed=true] .gi{background:#101113;color:#fff}
 .work{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
 #tools{padding:12px}#tools h2{padding:6px 10px 10px}
-#tools button{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:9px;font-weight:500;line-height:1.3}#tools button+button{margin-top:2px}#tools small{display:block;font-weight:400}#tools button:hover{background:var(--hover)}#tools [aria-pressed=true],#tools [aria-pressed=true] small{background:var(--ink);color:var(--bg)}
+#tools button{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:9px;font-weight:500;line-height:1.3}#tools button+button{margin-top:2px}#tools small{display:block;font-weight:400}#tools button:hover{background:var(--hover)}#tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}#tools [aria-pressed=true] small{color:inherit}
 #bench{padding:0;overflow:hidden}#bhead{padding:20px 22px 16px;border-bottom:1px solid var(--line)}#bhead p{color:var(--dim)}#bhead h2{font-size:22px;line-height:1.2}#bbody{padding:18px 22px 22px}
 #bbody h3{margin:20px 0 8px}#bbody h3:first-child{margin-top:0}
 #drop{border:2px dashed var(--dim);border-radius:12px;padding:22px 16px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;text-align:center}#drop.over{border-color:var(--go);background:var(--bg)}
@@ -218,5 +218,13 @@ body.live:not(.ready){visibility:hidden}
 .art{overflow:hidden}.art img{width:100%;height:100%;object-fit:cover}.track1 .nm{min-width:0}.track1 .nm b,.track1 .nm small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #clist .nm{overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere;white-space:pre-line}
 .shempty{padding:60px 20px;text-align:center}#shot[hidden]{display:none}
-.wall{display:block;font-style:normal;font-size:12px;line-height:1.5;padding:0 6px;margin-top:3px;border-radius:5px;background:#0a5cff;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wall.o{background:#1c1a17}.wkh{min-width:0}
-#mini i.g2,#month i.g2,.tag.g2,.wkc button.g2,.wall.g2{background:#0f766e}#mini i.g3,#month i.g3,.tag.g3,.wkc button.g3,.wall.g3{background:#be185d}#mini i.g4,#month i.g4,.tag.g4,.wkc button.g4,.wall.g4{background:#925c07}#mini i.g5,#month i.g5,.tag.g5,.wkc button.g5,.wall.g5{background:#6d28d9}
+.wall{display:block;font-style:normal;font-size:12px;line-height:1.5;padding:0 6px;margin-top:3px;border-radius:5px;background:#0a5cff;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wkh{min-width:0}
+/* аккаунты Google: яркие цвета, одинаковые в светлой и тёмной теме */
+#mini i.g,#month i.g,.tag.g,.wkc button.g,.wall.g{background:#0a5cff;color:#fff}
+#mini i.o,#month i.o,.tag.o,.wkc button.o,.wall.o{background:#e0116f;color:#fff}
+#mini i.g2,#month i.g2,.tag.g2,.wkc button.g2,.wall.g2{background:#00873e;color:#fff}
+#mini i.g3,#month i.g3,.tag.g3,.wkc button.g3,.wall.g3{background:#ff8a00;color:#1c1a17}
+#mini i.g4,#month i.g4,.tag.g4,.wkc button.g4,.wall.g4{background:#8b2cf5;color:#fff}
+#mini i.g5,#month i.g5,.tag.g5,.wkc button.g5,.wall.g5{background:#00b8f0;color:#1c1a17}
+#sicon{grid-column:1/-1}#ftodo{flex-wrap:wrap}#todo{flex:1 1 100%}#tmin{flex:1 1 80px;width:80px}.quick{display:flex;flex-wrap:wrap;gap:8px}
+.b-rates .seg button{padding:0 9px;font-size:14px;min-height:32px}

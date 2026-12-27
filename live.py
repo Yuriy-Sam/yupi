@@ -1,6 +1,7 @@
 """Погода, курсы и новости из открытых источников. Ключи не нужны."""
 import json
 import re
+import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
@@ -11,7 +12,7 @@ from urllib.parse import urlencode, urljoin, urlsplit
 from sites import fetch, site_info
 from store import Problem
 
-CURRENCIES = ("USD", "RSD", "RUB")
+CURRENCIES = ("USD", "CAD", "UAH")
 
 
 def text(url, limit=4_000_000):
@@ -90,6 +91,22 @@ def rates():
             line.append(last)
         out[c] = line[-30:]
     return {"date": max(r["date"] for r in rows), "ser": out}
+
+
+CRYPTO = {"BTC": "XBTUSD", "ETH": "ETHUSD", "SOL": "SOLUSD"}
+
+
+def crypto():
+    """{монета: 30 дневных цен в долларах}, последняя цена текущая. Биржа Kraken, ключ не нужен."""
+    since = int(time.time()) - 32 * 86400
+
+    def one(pair):
+        d = json.loads(text("https://api.kraken.com/0/public/OHLC?" + urlencode({"pair": pair, "interval": 1440, "since": since}))[0])
+        line = [float(day[4]) for day in next(v for k, v in d["result"].items() if k != "last")][-30:]
+        return [line[0]] * (30 - len(line)) + line
+
+    with ThreadPoolExecutor(3) as pool:
+        return dict(zip(CRYPTO, pool.map(one, CRYPTO.values())))
 
 
 # --- новости ---

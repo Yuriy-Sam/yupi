@@ -47,7 +47,7 @@ async function syncNow(loud){if(!ready2()){if(loud)signIn();return}if(syncing)re
   if(!r.error){const took=[];for(const[k,v]of Object.entries(r.ok)){if(!TAKE[k]||cnt[k]!=was[k]||typing(k))continue;MEM[k]=JSON.stringify(v);TAKE[k](v);took.push(k)}
    await call('sync_done',took);put('synced',Date.now());if(took.length<Object.keys(r.ok).length)later()}}catch{r={error:'off'}}
  syncing=false;if(r.error){syncErr=errT(r);fail(r)}drawAcc();if(loud)say(syncErr||'Данные синхронизированы')}
-const LOCAL=new Set(['synced','clips','dev','scat','tool','atab','bak','d.quick','d.todo','gone','asy']);
+const LOCAL=new Set(['synced','clips','dev','scat','tool','atab','bak','d.quick','d.todo','gone','asy','updseen','trayed','rbase']);
 const later=()=>{clearTimeout(dirtyT);dirtyT=setTimeout(syncNow,20000)};
 function changed(k){if(!LOCAL.has(k))later()}window.changed=changed;
 SHOW.sync=()=>syncNow(true);

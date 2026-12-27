@@ -19,7 +19,16 @@ const drawBak=()=>{const t=get('bak',0);$('bakt').textContent=t?'Последн�
 SHOW.backup=async()=>{if(!await flush())return;const r=await call('backup');if(!r)return;if(r.error)return say(r.error);put('bak',Date.now());drawBak();say('Копия сохранена')};
 SHOW.restore=()=>modal('Восстановить из копии?','<p class="wide">Текущие данные сначала сохранятся в отдельную копию.</p>',()=>{(async()=>{if(!await flush())return;holdSave=true;let r;try{r=await call('restore')}catch{r={error:'Не удалось восстановить данные'}}if(r?.ok)return location.reload();holdSave=false;flush();if(r?.error)say(r.error)})()},'Выбрать файл');
 
-SHOW.upd=()=>say('Обновления появятся вместе с установщиком');
+/* версия, обновление, автозапуск, трей */
+let updating1=false;
+const updDlg=u=>modal('Доступна версия '+esc(u.version),`<ul class="dots wide" translate="no">${u.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul><small class="wide">Перед установкой Yupi сделает копию данных</small>`,()=>{(async()=>{if(updating1)return;updating1=true;say('Загружаю обновление…');let r;try{if(!await flush())throw 0;r=await call('update_install')}catch{r={error:'Не удалось загрузить обновление'}}updating1=false;$('updt').textContent='Проверка при запуске';if(r?.error)say(r.error)})()},'Обновить');
+async function checkUpd(loud){if(updating1)return;let r;try{r=await call('update_check')}catch{r={error:'Нет связи с GitHub'}}
+ if(r.error||!r.ok){if(loud)say(r.error||'У тебя последняя версия');return}
+ $('updt').textContent='Доступна версия '+r.ok.version;if(loud||get('updseen','')!=r.ok.version&&!$('dlg').open&&!$('wiz').open){put('updseen',r.ok.version);updDlg(r.ok)}}
+SHOW.upd=()=>checkUpd(true);
+window.updating=p=>{$('updt').textContent=`Загружаю обновление: ${p} %`;if(p==100)say('Устанавливаю обновление. Yupi откроется сам')};
+window.trayed=()=>call('toast',T('Yupi работает в трее'),T('Напоминания продолжают приходить. Закрыть совсем: правая кнопка на значке, «Выйти».'));
+$('auto').onchange=async()=>{$('auto').checked=await call('autostart',$('auto').checked)};
 
 /* погода, курсы, новости */
 const asked={},stamps={};
@@ -29,13 +38,15 @@ async function net(kind,arg,g,use,old){const me=asked[kind]=(asked[kind]||0)+1;
  if(me!=asked[kind])return;if(!show(r))state(r.error||'err',g);drawStamp()}
 const drawStamp=()=>{const f=(k)=>{const s=stamps[k];if(!s)return'';const d=new Date(s[0]*1e3),t=(key(d)==key(new Date)?'':fmt(d,{day:'numeric',month:'short'})+', ')+hm(d.getHours()*60+d.getMinutes());return s[1]?'Нет связи, данные на '+t:'Обновлено: '+t};$('mstamp').textContent=f('weather');$('nstamp').textContent=f('news')};
 const netW=()=>{const c=$('city').value.trim();if(!c){asked.weather=(asked.weather||0)+1;return state('Город не выбран','w')}return net('weather',[c,lang],'w',d=>{W=d;weather()},3*3600)};
-const netR=()=>net('rates',null,'r',d=>{for(const c in d.ser){ser[c]=d.ser[c];E[c]=ser[c][29];R[c]=1/E[c]}money();chart();conv()},9e9);
+const netR=()=>net('rates',null,'r',d=>{for(const c in d.ser){ser[c]=d.ser[c];E[c]=ser[c][29];R[c]=1/E[c]}curs();money();chart();conv()},9e9);
+const netC=async()=>{const drawC1=()=>{curs();money();chart();conv()};await net('crypto',null,'c',d=>{cry=d;cryBad=false;drawC1()},86400);if(!cry.BTC){cryBad=true;drawC1()}};
 const netN=()=>net('news',nmy.filter(s=>s[5]),'n',d=>{NEWS=d.items;news()},9e9);
 const netP=async()=>{for(const c of[true,false]){let r;try{r=await call('live','popular',null,c)}catch{return}if(r.data&&key(new Date(r.at*1e3))==key(today())){for(const k in r.data)NPOP[k][3]=r.data[k];npop()}}};
-const netAll=()=>{netW();netR();netN();netP()};
+const netAll=()=>{netW();netR();netC();netN();netP()};
 let cityT;$('city').addEventListener('input',()=>{clearTimeout(cityT);cityT=setTimeout(netW,900)});
 addEventListener('online',netAll);
 async function addFeed(u,topic){say('Ищу ленту новостей…');let r;try{r=await call('find_feed',u)}catch{r={error:'Сайт не открылся. Проверь адрес'}}if(r.error)return say(r.error);
  if(nsrc().some(s=>s[5]==r.feed))return say('Такой источник уже есть');nmy.push(['+'+Date.now(),r.name,r.url,topic,r.icon,r.feed]);put('nmy',nmy);news();say('Источник добавлен');netN()}
-let day0=key(today()),ticks=0;setInterval(()=>{ticks++;if(key(today())!=day0){day0=key(today());cal();drawT();netAll()}if(ticks%15==0)netW();if(ticks%10==0){netN();netP()}if(ticks%60==0)netR()},6e4);
+let day0=key(today()),ticks=0;setInterval(()=>{ticks++;if(key(today())!=day0){day0=key(today());cal();drawT();netAll()}if(ticks%15==0)netW();if(ticks%10==0){netN();netP()}if(ticks%5==0)netC();if(ticks%60==0)netR()},6e4);
 window.remind=remind;window.clipped=clipped;window.monitored=monitored;window.hostsDown=hostsDown;window.expiring=expiring;netAll();loadApps();fill();if(FIRST){ws=0;wiz()}
+call('started').then(r=>{sleeping(r.hidden);$('ver').textContent='Версия '+r.version;$('auto').checked=r.autostart;if(r.returned)say('Обновление не удалось. Вернулась прежняя версия');else checkUpd()});setInterval(checkUpd,216e5);

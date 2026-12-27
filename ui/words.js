@@ -64,7 +64,8 @@ PDF и файлы|PDF i fajlovi|PDF and files
 Сег|Dan|Now
 Ясно|Vedro|Clear
 Дождь|Kiša|Rain
-Курсы к евро|Kursevi za evro|Rates to the euro
+Курсы|Kursevi|Rates
+Курсы к валюте|Kursevi prema valuti|Rates against currency
 Конвертер|Konvertor|Converter
 Технологии|Tehnologija|Technology
 Экономика|Ekonomija|Economy
@@ -244,7 +245,6 @@ QR-коды|QR kodovi|QR codes
 Календари и обновления|Kalendari i ažuriranja|Calendars and updates
 Google Календарь|Google kalendar|Google Calendar
 Подключить|Poveži|Connect
-Версия 0.1|Verzija 0.1|Version 0.1
 Проверка при запуске|Provjera pri pokretanju|Checked at start-up
 Проверить|Provjeri|Check
 Блоки на главной|Blokovi na početnoj|Home page blocks
@@ -521,7 +521,6 @@ Enter сохраняет, Esc закрывает|Enter čuva, Esc zatvara|Enter 
 Понятно|U redu|Got it
 backup не отвечает|backup ne odgovara|backup is down
 Две проверки подряд без ответа|Dvije provjere zaredom bez odgovora|Two checks in a row without a reply
-Доступна версия 0.2|Dostupna je verzija 0.2|Version 0.2 is available
 Запуск наборов стал быстрее|Setovi se brže pokreću|Sets open faster
 Новый вид недели в календаре|Novi prikaz nedjelje u kalendaru|New week view in the calendar
 Исправлены мелкие ошибки|Ispravljene sitne greške|Small fixes
@@ -538,7 +537,6 @@ backup не отвечает|backup ne odgovara|backup is down
 Основная валюта|Glavna valuta|Main currency
 EUR, евро|EUR, evro|EUR, euro
 USD, доллар|USD, dolar|USD, dollar
-RSD, динар|RSD, dinar|RSD, dinar
 Что показать на главной?|Šta prikazati na početnoj?|What goes on the home page?
 Отметь программы, которыми пользуешься каждый день.|Označi programe koje koristiš svaki dan.|Tick the apps you use every day.
 Юпи, всё готово!|Jupi, sve je spremno!|Yippee, all set!
@@ -768,7 +766,7 @@ FFmpeg не смог обработать файл|FFmpeg nije uspio da obradi f
 Yupi сам найдёт ленту и значок сайта.|Yupi će sam naći izvor i ikonicu sajta.|Yupi finds the feed and the site icon by itself.
 В каком ты городе?|U kom si gradu?|What city are you in?
 Для прогноза погоды. Потом можно поменять.|Za vremensku prognozu. Kasnije možeš promijeniti.|For the weather forecast. You can change it later.
-Погода: Open-Meteo. Курсы: Frankfurter.|Vrijeme: Open-Meteo. Kursevi: Frankfurter.|Weather: Open-Meteo. Rates: Frankfurter.
+Погода: Open-Meteo. Курсы: Frankfurter, Kraken.|Vrijeme: Open-Meteo. Kursevi: Frankfurter, Kraken.|Weather: Open-Meteo. Rates: Frankfurter, Kraken.
 История, скриншот и распознавание пока для примера. Шаблоны уже работают.|Istorija, snimak ekrana i prepoznavanje su za sada primjer. Šabloni već rade.|History, screenshots and text recognition are examples for now. Templates already work.
 Следующий раз|Sljedeći put|Next time
 Снять экран|Snimi ekran|Capture screen
@@ -850,9 +848,38 @@ Google не разрешил это изменение|Google nije dozvolio ovu 
 Аккаунт добавлен|Nalog je dodat|Account added
 Этот аккаунт уже добавлен|Ovaj nalog je već dodat|This account is already added
 Этот аккаунт отключён|Ovaj nalog je isključen|This account is not connected
+Запускать вместе с Windows|Pokreni zajedno sa Windowsom|Start with Windows
+Загружаю обновление…|Preuzimam ažuriranje…|Downloading the update…
+Не удалось загрузить обновление|Ažuriranje nije preuzeto|Couldn't download the update
+Нет связи с GitHub|Nema veze sa GitHubom|Can't reach GitHub
+У тебя последняя версия|Imaš najnoviju verziju|You have the latest version
+Устанавливаю обновление. Yupi откроется сам|Instaliram ažuriranje. Yupi će se sam otvoriti|Installing the update. Yupi will reopen by itself
+Yupi работает в трее|Yupi radi u sistemskoj traci|Yupi is running in the tray
+Напоминания продолжают приходить. Закрыть совсем: правая кнопка на значке, «Выйти».|Podsjetnici i dalje stižu. Za potpuno zatvaranje: desni klik na ikonu, „Izađi“.|Reminders keep coming. To close it fully: right-click the icon, Exit.
+Обновление не удалось. Вернулась прежняя версия|Ažuriranje nije uspjelo. Vraćena je prethodna verzija|The update failed. The previous version is back
+Обновление работает только в установленной программе|Ažuriranje radi samo u instaliranom programu|Updating works only in the installed app
+Мало места на диске для обновления|Nema dovoljno mjesta na disku za ažuriranje|Not enough disk space for the update
+Файл обновления повреждён. Попробуй ещё раз|Datoteka ažuriranja je oštećena. Pokušaj ponovo|The update file is damaged. Try again
+Разработка|Razvoj|Development
+Соцсети|Društvene mreže|Social media
+Своя иконка: ссылка на картинку|Svoja ikonica: link do slike|Your own icon: link to an image
+Ссылка на свою иконку|Link do svoje ikonice|Link to your own icon
+Картинка не загрузилась. Проверь ссылку|Slika nije učitana. Provjeri link|The image didn't load. Check the link
+По этой ссылке нет картинки|Na ovom linku nema slike|There is no image at this link
+мин|min|min
+Напомнить через столько минут|Podsjeti za ovoliko minuta|Remind in this many minutes
+Напомнить через, минут|Podsjeti za, minuta|Remind in, minutes
+Крипто|Kripto|Crypto
+Курс криптовалют не загрузился|Kurs kriptovaluta nije učitan|Crypto prices did not load
+Загружаю…|Učitavam…|Loading…
 `.trim().split('\n').map(l=>l.split('|'));
 /* Тексты с числами: [образец, сербский, английский] */
 const RULES=[
+[/^(\d+) мин$/,'$1 min','$1 min'],
+[/^Напомню в (\d+:\d+)$/,'Podsjetiću u $1','Reminder set for $1'],
+[/^Версия ([\d.]+)$/,'Verzija $1','Version $1'],
+[/^Доступна версия ([\d.]+)$/,'Dostupna je verzija $1','Version $1 is available'],
+[/^Загружаю обновление: (\d+) %$/,'Preuzimam ažuriranje: $1 %','Downloading the update: $1%'],
 [/^За (\d+) мин$/,'$1 min prije','$1 min before'],
 [/^осталось дней: (-?\d+)$/,'preostalo dana: $1','$1 days left'],
 [/^Домен: (.+)$/,'Domen: $1','Domain: $1'],
