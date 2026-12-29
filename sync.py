@@ -113,6 +113,12 @@ class Sync:
             self._keep({k: v for k, v in result.items() if now.get(k) == v})
             return {k: v for k, v in result.items() if now.get(k) != v}
 
+    def forget(self):
+        """Аккаунт сменился: общая версия относилась к файлу прежнего. Без неё данные объединятся,
+        а с ней отсутствие записи в новом файле выглядело бы как удаление. Вызывать под self.lock."""
+        self.pending = None
+        self.store.cache("base", None)
+
     def _keep(self, items):
         self.store.cache("base", {**(self.store.cached("base")[0] or {}), **items})
 

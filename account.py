@@ -145,6 +145,12 @@ class Google:
             self._access, self._until, self.expired = t["access_token"], time.time() + t["expires_in"] - 60, False
         return email
 
+    def take(self, new):
+        """Забирает вход, полученный другим объектом."""
+        with self._lock:
+            self.vault.save(new.saved)
+            self.saved, self._access, self._until, self.expired = new.saved, new._access, new._until, False
+
     def logout(self):
         with self._lock:
             self.vault.clear()
@@ -279,11 +285,20 @@ class Accounts:
         """{почта: аккаунт}, главный первым. Порядок постоянный: от него зависят цвета."""
         return {**({self.main.saved["email"]: self.main} if self.main.saved else {}), **dict(sorted(self.extra.items()))}
 
-    def login_main(self, page):
-        email = self.main.login(page, hint=self.main.saved["email"] if self.main.saved else "")
+    def ask_main(self, page, other=False):
+        """Вход в главный аккаунт. Прежний работает, пока новый не передан в set_main.
+        other: предложить выбор аккаунта, а не повторный вход в прежний."""
+        g = Google(self.folder, _Nowhere())
+        g.login(page, hint=self.main.saved["email"] if self.main.saved and not other else "")
+        return g
+
+    def set_main(self, new):
+        """Делает вход главным. True, если аккаунт сменился."""
+        email, old = new.saved["email"], self.main.saved
+        self.main.take(new)
         if email in self.extra:
             self.remove(email)
-        return email
+        return not old or old["email"] != email
 
     def add(self, page, email=""):
         """Добавляет аккаунт. email: повторный вход в уже добавленный."""
@@ -323,7 +338,7 @@ class Accounts:
                 errors[email] = str(e)
             except Exception:
                 errors[email] = "off"
-            return [x for x in old if x.get("a", email if g is self.main else None) == email]
+            return [{**x, "a": email} for x in old if x.get("a", email if g is self.main else None) == email]
 
         out, seen = [], set()
         with ThreadPoolExecutor(4) as pool:

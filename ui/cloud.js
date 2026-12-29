@@ -5,14 +5,14 @@ const errT=r=>r.error=='off'?'Нет связи с Google':r.error;
 const fail=r=>{ACC.expired=!!r.expired;drawAcc()};
 function drawAcc(){const a=$('acct'),in1=!!ACC.email;a.translate=!in1;
  a.textContent=!in1?'Вход не выполнен. С аккаунтом Google данные одинаковые на работе и дома.':ACC.email+(ACC.expired?'. '+T('Вход устарел, войди снова'):'');
- $('acin').hidden=in1&&!ACC.expired;
+ $('acin').hidden=in1&&!ACC.expired;$('acsw').hidden=$('acso').hidden=!in1;
  const t=get('synced',0);$('syt').textContent=!in1?'Нужен вход в аккаунт':ACC.expired?'Вход устарел, войди снова':syncing?'Синхронизация…':syncErr||(t?'Последняя: '+fmt(new Date(t),{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Ещё не было');
  const v=$('cal').value;$('cal').innerHTML=calOpt(v);$('cal').hidden=cals.length<2;
  $('gcals').innerHTML=cals.map((c,i)=>`<li><span class="tag ${CC[i%6]}"></span><span class="nm"><span translate="no">${esc(c.email)}</span><small>${c.expired?'Вход устарел, войди снова':c.error?errT(c):c.main?'Главный: календарь и синхронизация':'Только календарь'}</small></span>${c.expired?`<button class="soft" data-grel="${i}">Войти снова</button>`:''}${c.main?'':`<button class="x" data-grem="${i}" aria-label="Отключить аккаунт">✕</button>`}</li>`).join('')||'<li class="dim">Аккаунтов пока нет</li>';
  $('gcb').hidden=!cals.length}
-async function signIn(){if(signing)say('Продолжи вход в браузере');signing=true;say('Открываю вход Google в браузере');
- let r;try{r=await call('google_login',T('Готово!'),T('Вход выполнен. Вернись в Yupi.'))}catch{r={error:'off'}}signing=false;if(r.error)return say(errT(r));
- takeCals((await call('google_status')).accounts);drawAcc();say('Вход выполнен');if($('wiz').open&&ws==1){ws++;wiz()}await calSync();await syncNow()}
+async function signIn(other=false){const was=ACC.email;if(signing)say('Продолжи вход в браузере');signing=true;say('Открываю вход Google в браузере');
+ let r;try{r=await call('google_login',T('Готово!'),T('Вход выполнен. Вернись в Yupi.'),false,'',other)}catch{r={error:'off'}}signing=false;if(r.error)return say(errT(r));
+ takeCals((await call('google_status')).accounts);if(was!=ACC.email){gev=gev.filter(x=>cals.some(c=>c.email==x.a));syncErr='';put('synced',0);cal()}drawAcc();say('Вход выполнен');if($('wiz').open&&ws==1){ws++;wiz()}await calSync();await syncNow()}
 
 /* календарь: события с пометкой Google лежат в mine, пока не уйдут на сервер */
 async function calSync(){if(!cals.some(c=>!c.expired)||calBusy)return;calBusy=true;calErr='';
@@ -23,7 +23,7 @@ async function calSync(){if(!cals.some(c=>!c.expired)||calBusy)return;calBusy=tr
    r=await call('event_save',{...e,a},null);if(r.error){bad.add(a);calErr=errT(r);continue}mine=mine.filter(x=>x!==e);gev.push({...e,a,id:'g…'});put('events',mine)}
   r=await call('google_events');gev=r.events;takeCals(r.accounts)}catch{calErr='Нет связи с Google'}
  calBusy=false;calErr=calErr||cals.filter(c=>c.error).map(errT)[0]||'';if(!$('dlg').open)cal();drawAcc()}
-function takeCals(L){cals=L;const m=L.find(c=>c.main);if(m)ACC={email:m.email,expired:m.expired}}
+function takeCals(L){cals=L;const m=L.find(c=>c.main);ACC={email:m?.email||'',expired:!!m?.expired}}
 const gDo=async(name,...a)=>{let r;try{r=await call(name,...a)}catch{r={error:'off'}}if(r.error)say(errT(r));calSync()};
 function gEdit(old,now){gev=gev.filter(x=>x!==old);gev.push(now);gDo('event_save',now,old)}
 function gDelete(e){gev=gev.filter(x=>x.id!=e.id);gDo('event_delete',e.id,e.a||'')}
@@ -53,10 +53,11 @@ function changed(k){if(!LOCAL.has(k))later()}window.changed=changed;
 SHOW.sync=()=>syncNow(true);
 $('asy').checked=!!get('asy',false);$('asy').onchange=()=>{put('asy',$('asy').checked);syncNow()};
 SHOW.exit=()=>{call('quit').catch(()=>{})};
-/* Отключено: кнопка «Выйти» теперь только закрывает программу, данные остаются.
-SHOW.exit=()=>modal('Выйти из аккаунта?',`<p class="wide">Данные Yupi удалятся с этого компьютера. В Google Drive они останутся.</p><p class="wide">История буфера удалится совсем.${get('asy',false)||!hosts.length&&!conns.length&&!get('cmds',null)?'':' Раздел «Админ» тоже: он не синхронизируется.'}</p>`,()=>{(async()=>{say('Синхронизация…');if(!await flush())return;holdSave=true;let r;try{r=await call('sign_out')}catch{r={error:'off'}}
- if(r.error){holdSave=false;return say(errT(r))}localStorage.clear();location.reload()})()},'Выйти');
-*/
+/* данные остаются на компьютере: после входа они объединятся с данными нового аккаунта */
+SHOW.swap=()=>modal('Сменить аккаунт?',`<p class="wide" translate="no">${esc(ACC.email)}</p><p class="wide">Данные Yupi с этого компьютера объединятся с данными нового аккаунта. В Google Drive прежнего аккаунта они тоже останутся.</p>`,()=>{(async()=>{await syncNow();await signIn(true)})()},'Выбрать аккаунт');
+SHOW.signout=()=>modal('Выйти из аккаунта?',`<p class="wide" translate="no">${esc(ACC.email)}</p><p class="wide">Синхронизация остановится, события этого аккаунта исчезнут из Yupi. Данные Yupi останутся на компьютере и в Google Drive.</p>`,()=>{(async()=>{await syncNow();
+ try{await call('google_logout');takeCals((await call('google_status')).accounts)}catch{return say('Не удалось выйти из аккаунта')}
+ gev=gev.filter(x=>cals.some(c=>c.email==x.a));syncErr='';put('synced',0);cal();drawAcc();say('Ты вышел из аккаунта')})()},'Выйти из аккаунта');
 (async()=>{const r=await call('google_status');takeCals(r.accounts);if(cals.length){gev=r.events;cal()}drawAcc();await calSync();await syncNow()})();
 setInterval(async()=>{await calSync();await syncNow()},3e5);
 let lastF=Date.now();addEventListener('focus',()=>{if(Date.now()-lastF>6e4){lastF=Date.now();calSync()}});

@@ -233,7 +233,16 @@ QR-коды|QR kodovi|QR codes
 Аккаунт|Nalog|Account
 Вход не выполнен. С аккаунтом Google данные одинаковые на работе и дома.|Nema prijave. Uz Google nalog podaci su isti na poslu i kod kuće.|Not signed in. With a Google account your data is the same at work and at home.
 Войти через Google|Prijavi se preko Googlea|Sign in with Google
-Выйти|Odjavi se|Sign out
+Закрыть программу|Zatvori program|Close the app
+Сменить аккаунт|Promijeni nalog|Switch account
+Сменить аккаунт?|Promijeniti nalog?|Switch account?
+Выбрать аккаунт|Izaberi nalog|Choose account
+Выйти из аккаунта|Odjavi se|Sign out
+Данные Yupi с этого компьютера объединятся с данными нового аккаунта. В Google Drive прежнего аккаунта они тоже останутся.|Yupi podaci sa ovog računara spojiće se sa podacima novog naloga. Ostaju i na Google Driveu prethodnog naloga.|Yupi data on this computer will be merged with the new account's data. It also stays in the previous account's Google Drive.
+Синхронизация остановится, события этого аккаунта исчезнут из Yupi. Данные Yupi останутся на компьютере и в Google Drive.|Sinhronizacija se zaustavlja, a događaji ovog naloga nestaju iz Yupi-ja. Yupi podaci ostaju na računaru i na Google Driveu.|Sync stops and this account's events disappear from Yupi. Yupi data stays on this computer and in Google Drive.
+Не удалось выйти из аккаунта|Odjava nije uspjela|Couldn't sign out
+Ты вышел из аккаунта|Odjava je uspjela|You're signed out
+В готовой программе закроется окно|U gotovom programu zatvara se prozor|In the finished app this closes the window
 Копия и синхронизация|Kopija i sinhronizacija|Backup and sync
 Резервная копия|Rezervna kopija|Backup
 Копий пока нет|Još nema kopija|No backups yet
@@ -529,7 +538,6 @@ backup не отвечает|backup ne odgovara|backup is down
 Восстановить из копии?|Vratiti iz kopije?|Restore from a backup?
 Текущие данные сначала сохранятся в отдельную копию.|Trenutni podaci se prvo čuvaju u posebnoj kopiji.|Your current data is saved to a separate backup first.
 Выйти из аккаунта?|Odjaviti se?|Sign out?
-Данные Yupi удалятся с этого компьютера. В Google Drive они останутся.|Yupi podaci se brišu sa ovog računara. Na Google Driveu ostaju.|Yupi data is removed from this computer. It stays in Google Drive.
 Завтра 15:00 позвонить в банк|Sutra 15:00 pozvati banku|Tomorrow 15:00 call the bank
 Дату и время можно писать прямо в тексте|Datum i vrijeme možeš upisati u tekst|You can type the date and time in the text
 Где ты и какие валюты нужны?|Gdje si i koje valute ti trebaju?|Where are you, and which currencies?
@@ -577,7 +585,6 @@ USD, доллар|USD, dolar|USD, dollar
 В готовой программе сохранится файл копии|U gotovom programu čuva se fajl kopije|In the finished app this saves a backup file
 В готовой программе откроется выбор файла|U gotovom programu otvara se izbor fajla|In the finished app this opens a file picker
 В готовой программе начнётся синхронизация|U gotovom programu počinje sinhronizacija|In the finished app this starts syncing
-В готовой программе откроется экран входа|U gotovom programu otvara se prijava|In the finished app this opens the sign-in screen
 В готовой программе откроется вход Google|U gotovom programu otvara se Google prijava|In the finished app this opens Google sign-in
 В готовой программе откроется вход Microsoft|U gotovom programu otvara se Microsoft prijava|In the finished app this opens Microsoft sign-in
 В готовой программе текст попадёт в буфер|U gotovom programu tekst ide u klipbord|In the finished app the text goes to the clipboard

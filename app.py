@@ -249,18 +249,27 @@ class Api:
     def google_status(self):
         return {**self._google.status(), "events": self._store.cached("gcal")[0] or [], "accounts": self._accounts.status()}
 
-    def google_login(self, title, text, extra=False, email=""):
-        """extra: дополнительный аккаунт только ради календаря."""
+    def _enter(self, page, other):
+        new = self._accounts.ask_main(page, other)
+        with self._sync.lock:  # идущая синхронизация не должна начать с одним аккаунтом, а закончить с другим
+            if self._accounts.set_main(new):
+                self._sync.forget()
+
+    def google_login(self, title, text, extra=False, email="", other=False):
+        """extra: дополнительный аккаунт только ради календаря. other: сменить главный аккаунт."""
         page = (title, text)
-        r = self._cloud(lambda: self._accounts.add(page, email) if extra else self._accounts.login_main(page))
+        r = self._cloud(lambda: self._accounts.add(page, email) if extra else self._enter(page, other))
         tray.show(webview.windows[0])
         return r
 
     def google_events(self):
         """{events, accounts}: у каждого аккаунта своё состояние."""
         found, errors = self._accounts.events(self._store.cached("gcal")[0] or [])
+        accounts = self._accounts.status(errors)
+        here = {a["email"] for a in accounts}  # пока шёл запрос, аккаунт могли отключить
+        found = [e for e in found if e["a"] in here]
         self._store.cache("gcal", found)
-        return {"events": found, "accounts": self._accounts.status(errors)}
+        return {"events": found, "accounts": accounts}
 
     def google_remove(self, email):
         """Отключает дополнительный аккаунт на этом компьютере, в самом Google ничего не меняется."""
@@ -283,14 +292,13 @@ class Api:
         self._leaving = True
         webview.windows[0].destroy()
 
-    # Отключено: кнопка «Выйти» теперь только закрывает программу, данные остаются.
-    # def sign_out(self):
-    #     """Данные остаются в Drive, поэтому сначала убеждаемся, что они туда попали."""
-    #     def act():
-    #         self._sync.done(list(self._sync.run(bool(self._store.value("asy")))))
-    #         self._google.logout()
-    #         self._store.wipe()
-    #     return self._cloud(act)
+    def google_logout(self):
+        """Выходит из главного аккаунта. Данные Yupi остаются и на компьютере, и в Drive."""
+        with self._sync.lock:
+            self._google.logout()
+            self._sync.forget()
+        here = {a["email"] for a in self._accounts.status()}
+        self._store.cache("gcal", [e for e in self._store.cached("gcal")[0] or [] if e.get("a") in here])
 
     def _last_sync(self):
         if self._google.saved and not self._google.expired:
