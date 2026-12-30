@@ -117,6 +117,7 @@ const SS={load:'<div class="sk"></div><div class="sk"></div><div class="sk"></di
 const nets={};
 /* k: load, off, err, none или готовый текст ошибки; g: w погода, r курсы, n новости */
 function state(k,g){const h=SS[k]||(k?`<b>${esc(k)}</b>`:'');if(g)nets[g]=k;all(g?`[data-net=${g}]`:'[data-net]').forEach(p=>{p.querySelector('.st')?.remove();p.classList.toggle('ston',!!h);if(h)p.insertAdjacentHTML('beforeend',`<div class="st">${h}</div>`)});if(!g)$('stsel').value=k||''}
+if(!LIVE)document.addEventListener('click',e=>{if(e.target.closest('[data-fresh]'))say('В готовой программе данные загрузятся заново')});
 $('stsel').onchange=()=>{state($('stsel').value);location.hash='home'};document.addEventListener('click',e=>{if(e.target.closest('[data-retry]'))LIVE?netAll():state('')});
 
 /* настройки */

@@ -35,9 +35,9 @@
    <div class="duo"><div class="p b-todo" data-b="todo"><div class="row"><h2>Дела</h2><small class="push" id="left"></small></div>
    <ul class="li" id="todos"></ul>
    <form id="ftodo" class="row" style="margin-top:8px"><input id="todo" placeholder="Завтра 15:00 позвонить" aria-label="Новое дело"><input id="tmin" type="number" min="1" max="9999" placeholder="мин" title="Напомнить через столько минут" aria-label="Напомнить через столько минут"><button class="btn">Добавить</button></form></div><div class="p b-weather" data-b="weather" data-net="w"><div class="row"><h2>Погода</h2><small class="city"></small><div class="seg push" id="wmode"><button data-wm="h">Часы</button><button data-wm="d">Дни</button></div></div><div id="wxhome" class="wx" translate="no"></div></div></div></div>
-  <div class="side4"><div class="p b-cal" data-b="cal"><div class="row"><h2 id="miname"></h2><button class="x push" data-mini="-1" aria-label="Предыдущий месяц">←</button><button class="x" data-mini="0" aria-label="Текущий месяц" title="Текущий месяц">•</button><button class="x" data-mini="1" aria-label="Следующий месяц">→</button></div><div id="mini" class="num"></div></div><div class="p b-rates" data-b="rates" data-net="r"><div class="row"><h2>Курсы</h2><div class="seg rbase push" aria-label="Курсы к валюте"></div><a class="more" style="margin-left:0" href="#money">Конвертер</a></div><div class="rates"></div></div></div>
+  <div class="side4"><div class="p b-cal" data-b="cal"><div class="row"><h2 id="miname"></h2><button class="x push" data-mini="-1" aria-label="Предыдущий месяц">←</button><button class="x" data-mini="0" aria-label="Текущий месяц" title="Текущий месяц">•</button><button class="x" data-mini="1" aria-label="Следующий месяц">→</button></div><div id="mini" class="num"></div></div><div class="p b-rates" data-b="rates" data-net="r"><div class="row"><h2>Курсы</h2><a class="more" href="#money">Конвертер</a><button class="x" data-fresh="r" aria-label="Обновить курсы" title="Обновить курсы">↻</button></div><div class="seg rbase" aria-label="Курсы к валюте"></div><div class="rates"></div></div></div>
  </div>
- <div class="bento low"><div class="p b-news" data-b="news" data-net="n"><div class="row"><h2>Новости</h2><a class="more" href="#news">Все</a></div><ul class="li nh1" id="n3"></ul></div><div class="p b-player" data-b="player"><div class="row"><h2>Музыка</h2><div class="seg push dev" aria-label="Куда выводить звук"></div></div><div id="player"></div></div><div class="p b-admin" data-b="admin"><div class="row"><h2>Админ</h2><a class="more" href="#admin">Открыть</a></div><ul class="li" id="amini"></ul></div></div>
+ <div class="bento low"><div class="p b-news" data-b="news" data-net="n"><div class="row"><h2>Новости</h2><a class="more" href="#news">Все</a><button class="x" data-fresh="n" aria-label="Обновить новости" title="Обновить новости">↻</button></div><ul class="li nh1" id="n3"></ul></div><div class="p b-player" data-b="player"><div class="row"><h2>Музыка</h2><div class="seg push dev" aria-label="Куда выводить звук"></div></div><div id="player"></div></div><div class="p b-admin" data-b="admin"><div class="row"><h2>Админ</h2><a class="more" href="#admin">Открыть</a></div><ul class="li" id="amini"></ul></div></div>
  <p class="foot mock">Макет: события, погода, курсы, новости, музыка и серверы здесь для примера.</p>
 </section>
 
@@ -57,7 +57,7 @@
 </section>
 
 <section class="v" id="v-news" hidden>
- <div class="top"><h1>Новости</h1><div class="seg push" id="cats"></div></div>
+ <div class="top"><h1>Новости</h1><div class="seg push" id="cats"></div><button class="soft" data-fresh="n">Обновить</button></div>
  <div class="p" id="npop" data-net="p"></div>
  <div id="ngrid"></div>
  <p class="foot mock">Настоящие заголовки, снимок от 27 декабря. В готовой программе ленты обновляются сами.</p><p class="foot live" id="nstamp"></p>
@@ -83,7 +83,7 @@
 </section>
 
 <section class="v" id="v-money" hidden>
- <div class="top"><h1>Погода и курсы</h1></div>
+ <div class="top"><h1>Погода и курсы</h1><button class="soft push" data-fresh="rw">Обновить</button></div>
  <div class="grid">
   <div class="p s12" data-net="w"><div class="row"><h2>Погода сейчас</h2><small class="push city"></small></div><div id="wxnow" class="wx" translate="no"></div></div>
   <div class="p s12" data-net="w"><div class="row"><h2>По часам</h2></div><div id="wxhours" class="wx wtab" translate="no"></div></div>

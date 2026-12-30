@@ -535,6 +535,13 @@ backup не отвечает|backup ne odgovara|backup is down
 Исправлены мелкие ошибки|Ispravljene sitne greške|Small fixes
 Перед установкой Yupi сделает копию данных|Yupi prije instalacije pravi kopiju podataka|Yupi backs up your data before installing
 Обновить|Ažuriraj|Update
+Обновить курсы|Osvježi kurseve|Refresh rates
+Обновить новости|Osvježi vijesti|Refresh news
+Не удалось обновить|Osvježavanje nije uspjelo|Couldn't refresh
+Новости обновлены|Vijesti su osvježene|News refreshed
+Курсы обновлены|Kursevi su osvježeni|Rates refreshed
+Погода и курсы обновлены|Vrijeme i kursevi su osvježeni|Weather and rates refreshed
+В готовой программе данные загрузятся заново|U gotovom programu podaci se ponovo učitavaju|In the finished app this reloads the data
 Восстановить из копии?|Vratiti iz kopije?|Restore from a backup?
 Текущие данные сначала сохранятся в отдельную копию.|Trenutni podaci se prvo čuvaju u posebnoj kopiji.|Your current data is saved to a separate backup first.
 Выйти из аккаунта?|Odjaviti se?|Sign out?

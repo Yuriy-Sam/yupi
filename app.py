@@ -327,13 +327,13 @@ class Api:
         return None
 
     # --- погода, курсы, новости ---
-    def live(self, kind, arg, cached_only):
+    def live(self, kind, arg, cached_only, force=False):
         """{data, at, error}: error это off (нет интернета), err или готовый текст."""
         key = "live:" + kind + (":" + arg[0].lower() if kind == "weather" else "")
         data, at = self._store.cached(key)
         if kind == "rates" and data and set(data["ser"]) != set(live.CURRENCIES):
             data, at = None, 0  # сохранено прежней версией, где валют было меньше
-        if cached_only or data and time.time() - at < FRESH[kind] and kind != "news":
+        if cached_only or data and time.time() - at < FRESH[kind] and kind != "news" and not force:
             return {"data": data, "at": at, "error": None}
         try:
             data = {"weather": lambda: live.weather(*arg), "rates": live.rates, "crypto": live.crypto,

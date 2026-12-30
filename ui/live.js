@@ -32,16 +32,21 @@ $('auto').onchange=async()=>{$('auto').checked=await call('autostart',$('auto').
 
 /* погода, курсы, новости */
 const asked={},stamps={};
-async function net(kind,arg,g,use,old){const me=asked[kind]=(asked[kind]||0)+1;
+/* force: по кнопке, даже если ответ ещё свежий. Возвращает ошибку или пустоту */
+async function net(kind,arg,g,use,old,force=false){const me=asked[kind]=(asked[kind]||0)+1;
  const show=r=>{if(!r.data||Date.now()/1e3-r.at>old)return false;use(r.data);stamps[kind]=[r.at,!!r.error];state('',g);return true};let r;
- try{r=await call('live',kind,arg,true);if(me!=asked[kind])return;if(!show(r))state('load',g);r=await call('live',kind,arg,false)}catch{r={error:'err'}}
- if(me!=asked[kind])return;if(!show(r))state(r.error||'err',g);drawStamp()}
+ try{r=await call('live',kind,arg,true);if(me!=asked[kind])return;if(!show(r))state('load',g);r=await call('live',kind,arg,false,force)}catch{r={error:'err'}}
+ if(me!=asked[kind])return;if(!show(r))state(r.error||'err',g);drawStamp();return r.error||(r.data?'':'err')}
 const drawStamp=()=>{const f=(k)=>{const s=stamps[k];if(!s)return'';const d=new Date(s[0]*1e3),t=(key(d)==key(new Date)?'':fmt(d,{day:'numeric',month:'short'})+', ')+hm(d.getHours()*60+d.getMinutes());return s[1]?'Нет связи, данные на '+t:'Обновлено: '+t};$('mstamp').textContent=f('weather');$('nstamp').textContent=f('news')};
-const netW=()=>{const c=$('city').value.trim();if(!c){asked.weather=(asked.weather||0)+1;return state('Город не выбран','w')}return net('weather',[c,lang],'w',d=>{W=d;weather()},3*3600)};
-const netR=()=>net('rates',null,'r',d=>{for(const c in d.ser){ser[c]=d.ser[c];E[c]=ser[c][29];R[c]=1/E[c]}curs();money();chart();conv()},9e9);
-const netC=async()=>{const drawC1=()=>{curs();money();chart();conv()};await net('crypto',null,'c',d=>{cry=d;cryBad=false;drawC1()},86400);if(!cry.BTC){cryBad=true;drawC1()}};
+const netW=f=>{const c=$('city').value.trim();if(!c){asked.weather=(asked.weather||0)+1;return state('Город не выбран','w')}return net('weather',[c,lang],'w',d=>{W=d;weather()},3*3600,f===true)};
+const netR=f=>net('rates',null,'r',d=>{for(const c in d.ser){ser[c]=d.ser[c];E[c]=ser[c][29];R[c]=1/E[c]}curs();money();chart();conv()},9e9,f);
+const netC=async f=>{const drawC1=()=>{curs();money();chart();conv()};const bad=await net('crypto',null,'c',d=>{cry=d;cryBad=false;drawC1()},86400,f);if(!cry.BTC){cryBad=true;drawC1()}return bad};
 const netN=()=>net('news',nmy.filter(s=>s[5]),'n',d=>{NEWS=d.items;news()},9e9);
 const netP=async()=>{for(const c of[true,false]){let r;try{r=await call('live','popular',null,c)}catch{return}if(r.data&&key(new Date(r.at*1e3))==key(today())){for(const k in r.data)NPOP[k][3]=r.data[k];npop()}}};
+const FRESHEN={n:()=>{netP();return[netN()]},r:()=>[netR(true),netC(true)],rw:()=>[netW(true),netR(true),netC(true)]};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-fresh]');if(!b||b.disabled)return;b.disabled=true;let bad;
+ try{bad=(await Promise.all(FRESHEN[b.dataset.fresh]())).find(x=>x)}finally{b.disabled=false}
+ say(bad=='off'?'Нет интернета':bad=='err'?'Не удалось обновить':bad||(b.dataset.fresh=='n'?'Новости обновлены':b.dataset.fresh=='r'?'Курсы обновлены':'Погода и курсы обновлены'))});
 const netAll=()=>{netW();netR();netC();netN();netP()};
 let cityT;$('city').addEventListener('input',()=>{clearTimeout(cityT);cityT=setTimeout(netW,900)});
 addEventListener('online',netAll);

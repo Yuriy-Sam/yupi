@@ -179,7 +179,7 @@ input[type=range]{accent-color:var(--go);padding:0;border:0;background:none;flex
 .edit #sites{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 .bento{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-top:14px}.big8,.side4{display:flex;flex-direction:column;gap:14px}.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .bento .p{display:flex;flex-direction:column;overflow:hidden}.bento .p>.row{flex:none}.bento .p>:is(ul,.apps,.days,.rates){overflow:auto;scrollbar-width:thin;min-height:0}
-.b-apps{height:278px}.b-todo,.b-weather{height:316px}.b-todo>ul{flex:1}.b-cal{height:330px}.b-rates{height:264px}.b-cal #mini button{min-height:36px}.b-todo>ul{margin-bottom:4px}.b-apps #favs{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.b-apps{height:278px}.b-todo,.b-weather{height:316px}.b-todo>ul{flex:1}.b-cal{height:316px}.b-rates{height:278px}.b-cal #mini button{min-height:36px}.b-todo>ul{margin-bottom:4px}.b-apps #favs{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 .low{grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,3fr)}.low .p{height:260px}.b-news .news>li{padding:7px 0;min-height:0}.b-news .news :is(b,a,h3,p,strong){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media(max-width:1200px){.bento{grid-template-columns:minmax(0,1fr)}.side4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.side4 .p{height:330px}.low{grid-template-columns:repeat(2,minmax(0,1fr))}.b-news{grid-column:1/-1}}
 @media(max-width:620px){.side4,.low{grid-template-columns:minmax(0,1fr)}.side4 .b-rates{height:auto}.b-admin{height:auto!important}#sbox:not(.edit) #sites{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -228,3 +228,5 @@ body.live:not(.ready){visibility:hidden}
 #mini i.g5,#month i.g5,.tag.g5,.wkc button.g5,.wall.g5{background:#00b8f0;color:#1c1a17}
 #sicon{grid-column:1/-1}#ftodo{flex-wrap:wrap}#todo{flex:1 1 100%}#tmin{flex:1 1 80px;width:80px}.quick{display:flex;flex-wrap:wrap;gap:8px}
 .b-rates .seg button{padding:0 9px;font-size:14px;min-height:32px}
+.b-rates .rbase{flex:none;align-self:flex-start}.b-rates .row,.b-news .row{margin-bottom:4px}.bento [data-fresh]{flex:none;margin:-8px -10px -8px 0}
+.b-cal>.row .x{margin-top:-6px;margin-bottom:-6px}
