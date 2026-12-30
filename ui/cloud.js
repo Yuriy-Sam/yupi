@@ -11,7 +11,7 @@ function drawAcc(){const a=$('acct'),in1=!!ACC.email;a.translate=!in1;
  $('gcals').innerHTML=cals.map((c,i)=>`<li><span class="tag ${CC[i%6]}"></span><span class="nm"><span translate="no">${esc(c.email)}</span><small>${c.expired?'Вход устарел, войди снова':c.error?errT(c):c.main?'Главный: календарь и синхронизация':'Только календарь'}</small></span>${c.expired?`<button class="soft" data-grel="${i}">Войти снова</button>`:''}${c.main?'':`<button class="x" data-grem="${i}" aria-label="Отключить аккаунт">✕</button>`}</li>`).join('')||'<li class="dim">Аккаунтов пока нет</li>';
  $('gcb').hidden=!cals.length}
 async function signIn(other=false){const was=ACC.email;if(signing)say('Продолжи вход в браузере');signing=true;say('Открываю вход Google в браузере');
- let r;try{r=await call('google_login',T('Готово!'),T('Вход выполнен. Вернись в Yupi.'),false,'',other)}catch{r={error:'off'}}signing=false;if(r.error)return say(errT(r));
+ let r;try{r=await call('google_login',T('Готово!'),T('Вход выполнен. Закрой это окно и вернись в Yupi.'),false,'',other)}catch{r={error:'off'}}signing=false;if(r.error)return say(errT(r));
  takeCals((await call('google_status')).accounts);if(was!=ACC.email){gev=gev.filter(x=>cals.some(c=>c.email==x.a));syncErr='';put('synced',0);cal()}drawAcc();say('Вход выполнен');if($('wiz').open&&ws==1){ws++;wiz()}await calSync();await syncNow()}
 
 /* календарь: события с пометкой Google лежат в mine, пока не уйдут на сервер */
@@ -29,7 +29,7 @@ function gEdit(old,now){gev=gev.filter(x=>x!==old);gev.push(now);gDo('event_save
 function gDelete(e){gev=gev.filter(x=>x.id!=e.id);gDo('event_delete',e.id,e.a||'')}
 /* дополнительный аккаунт: первый вход всегда главный */
 async function addAcc(email=''){if(!ACC.email)return signIn();say('Открываю вход Google в браузере');let r;
- try{r=await call('google_login',T('Готово!'),T('Вход выполнен. Вернись в Yupi.'),true,email)}catch{r={error:'off'}}if(r.error)return say(errT(r));
+ try{r=await call('google_login',T('Готово!'),T('Вход выполнен. Закрой это окно и вернись в Yupi.'),true,email)}catch{r={error:'off'}}if(r.error)return say(errT(r));
  takeCals((await call('google_status')).accounts);drawAcc();say(email?'Вход выполнен':'Аккаунт добавлен');calSync()}
 $('gadd').onclick=()=>addAcc();$('gcb').onclick=()=>calSync().then(()=>say(calErr||'Календарь обновлён'));
 $('gcals').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.grel){const c=cals[d.grel];c.main?signIn():addAcc(c.email)}

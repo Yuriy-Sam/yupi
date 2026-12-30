@@ -840,7 +840,7 @@ Google не разрешил это изменение|Google nije dozvolio ovu 
 Продолжи вход в браузере|Nastavi prijavu u pregledaču|Continue signing in in the browser
 Открываю вход Google в браузере|Otvaram Google prijavu u pregledaču|Opening Google sign-in in the browser
 Готово!|Gotovo!|Done!
-Вход выполнен. Вернись в Yupi.|Prijava uspjela. Vrati se u Yupi.|You're signed in. Go back to Yupi.
+Вход выполнен. Закрой это окно и вернись в Yupi.|Prijava uspjela. Zatvori ovaj prozor i vrati se u Yupi.|You're signed in. Close this window and go back to Yupi.
 Вход выполнен|Prijava uspjela|Signed in
 Календарь обновлён|Kalendar je osvježen|Calendar refreshed
 Данные синхронизированы|Podaci su sinhronizovani|Data synced

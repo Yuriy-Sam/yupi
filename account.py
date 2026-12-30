@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import json
+import os
 import secrets
 import threading
 import time
@@ -41,6 +42,14 @@ def http(method, url, data=None, headers=None, timeout=20):
     except urllib.error.HTTPError as e:
         with e:
             return e.code, e.read()
+
+
+def open_private(url):
+    """Приватное окно Edge: аккаунт Google не остаётся в браузере. Нет Edge: обычный браузер."""
+    try:
+        os.startfile("msedge.exe", arguments=f'--inprivate "{url}"')
+    except OSError:
+        webbrowser.open(url)
 
 
 class Vault:
@@ -118,7 +127,7 @@ class Google:
             server.timeout = 0.5
             back = f"http://127.0.0.1:{server.server_port}"
             challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
-            webbrowser.open("https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
+            open_private("https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
                 "client_id": cid, "redirect_uri": back, "response_type": "code", "state": state,
                 "scope": " ".join(("openid", "email", *self.scopes)), "code_challenge": challenge, "code_challenge_method": "S256",
                 "access_type": "offline", "prompt": "consent" if hint else "consent select_account",
