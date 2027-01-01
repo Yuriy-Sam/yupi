@@ -3,10 +3,10 @@ let S=null,grip=0,sig='';
 const mss=s=>{s=Math.max(0,Math.floor(s));return(s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60)};
 /* название программы по её id или имени exe */
 const appName=id=>{const x=id.toLowerCase(),a=apps.find(a=>a[5]&&(a[5].toLowerCase()==x||a[5].toLowerCase().endsWith('\\'+x)));return a?T(a[0]):id.replace(/\.exe$/i,'').split('!')[0].split('_')[0]};
-function takeSound(r){S=r;const t=r.track;quiet=t?0:1;if(t){play=t.playing;nowT={t:t.title,a:t.art,p:t.end?t.pos/t.end*100:0,s:[t.artist||appName(t.app),t.end?mss(t.pos)+' / '+mss(t.end):''].filter(Boolean).join(', ')}}
+function takeSound(r){S=r;const t=radIs(r.track)?null:r.track;quiet=t?0:1;if(t){play=t.playing;nowT={t:t.title,a:t.art,p:t.end?t.pos/t.end*100:0,s:[t.artist||appName(t.app),t.end?mss(t.pos)+' / '+mss(t.end):''].filter(Boolean).join(', ')}}
  if(Date.now()-grip<1500)return;vol=r.volume??0;mix=r.mix;DEV=r.devices.map(d=>d.name);dev=r.devices.findIndex(d=>d.id==r.device);
  const n=JSON.stringify([quiet,play,nowT.t,t?.artist,!!nowT.a,vol,mix,DEV,dev,lang]);
- if(n!=sig&&!document.activeElement?.matches('[data-devs]')){sig=n;drawM()}else if(!quiet&&$('mpos')){$('mpos').textContent=nowT.s;$('mbar').style.width=nowT.p+'%'}}
+ if(n!=sig&&!document.activeElement?.matches('[data-devs]')){sig=n;drawM()}else if(!quiet&&!radT()&&$('mpos')){$('mpos').textContent=nowT.s;$('mbar').style.width=nowT.p+'%'}}
 let soundT=0;async function askSound(){clearTimeout(soundT);const v=location.hash.slice(1)||'home';
  if(!document.hidden&&!asleep&&(v=='home'&&!off.includes('player')||v=='system'))try{takeSound(await call('sound'))}catch{}
  if(!document.hidden&&!asleep&&v=='system')try{const l=await call('load'),gb=b=>b/2**30,m=(n,a,b)=>[n,a/b*100,ru(gb(a),gb(b)<100?1:0)+' из '+ru(gb(b),0)+' ГБ'];drawLoad([['Процессор',l.cpu,Math.round(l.cpu)+'%'],m('Память',...l.mem),...l.disks.map(d=>m('Диск '+d[0],d[1],d[2]))])}catch{}

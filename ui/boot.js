@@ -24,5 +24,5 @@ let CACHED=[],FIRST=false;
   if(!window.pywebview?.api?.load_data)await new Promise(r=>addEventListener('pywebviewready',r,{once:true}));
   const r=await call('load_data');CACHED=r.apps;Object.assign(MEM,r.data);
   if(r.fresh){const o=adopt();FIRST=!Object.keys(o).length;for(const k in o)put(k,o[k]);await flush()}}
- for(const f of['i18n','weather','app','news','screens',...(LIVE?['desk','live','cloud']:[])])await new Promise((ok,no)=>{const s=document.createElement('script');s.src=f+'.js';s.onload=ok;s.onerror=no;document.body.append(s)});
+ for(const f of['i18n','weather','app','notes','radio','news','screens',...(LIVE?['desk','live','cloud']:[])])await new Promise((ok,no)=>{const s=document.createElement('script');s.src=f+'.js';s.onload=ok;s.onerror=no;document.body.append(s)});
  document.body.classList.add('ready')})();

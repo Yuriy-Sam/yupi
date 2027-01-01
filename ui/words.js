@@ -886,6 +886,48 @@ Yupi работает в трее|Yupi radi u sistemskoj traci|Yupi is running i
 Крипто|Kripto|Crypto
 Курс криптовалют не загрузился|Kurs kriptovaluta nije učitan|Crypto prices did not load
 Загружаю…|Učitavam…|Loading…
+Просмотр|Pregled|View
+Правка|Uredi|Edit
+Пустая заметка. Нажми «Правка», чтобы написать.|Prazna bilješka. Klikni „Uredi“ da pišeš.|Empty note. Press Edit to write.
+Жирный, Ctrl+B|Podebljano, Ctrl+B|Bold, Ctrl+B
+Курсив, Ctrl+I|Kurziv, Ctrl+I|Italic, Ctrl+I
+Зачёркнутый|Precrtano|Strikethrough
+Список|Lista|List
+Нумерованный список|Numerisana lista|Numbered list
+Пункт с галочкой|Stavka sa kvačicom|Checklist item
+Цитата|Citat|Quote
+Код|Kod|Code
+Добавить с компьютера|Dodaj sa računara|Add from computer
+Нет в списке? Выбрать файл|Nema na listi? Izaberi fajl|Not listed? Choose a file
+Добавленные|Dodato|Added
+Добавленные программы|Dodati programi|Added programs
+Если убрать программу из списка, сама она останется на компьютере.|Ako program ukloniš sa liste, ostaje na računaru.|Removing a program from the list keeps it on the computer.
+Не удалось добавить программу|Dodavanje programa nije uspjelo|Couldn't add the program
+Не удалось сохранить|Čuvanje nije uspjelo|Couldn't save
+Убрать из списка|Ukloni sa liste|Remove from the list
+Радиостанции|Radio stanice|Radio stations
+Кнопки|Dugmad|Buttons
+Прямой эфир|Uživo|Live
+Подключение…|Povezivanje…|Connecting…
+Радио остановлено|Radio je zaustavljen|Radio stopped
+Предыдущая станция|Prethodna stanica|Previous station
+Следующая станция|Sljedeća stanica|Next station
+Ссылка на станцию|Link stanice|Station link
+Название станции|Naziv stanice|Station name
+Удалить станцию|Ukloni stanicu|Remove station
+Добавить станцию|Dodaj stanicu|Add station
+Добавь первую станцию|Dodaj prvu stanicu|Add your first station
+Можно не писать: Yupi узнает сам|Nije obavezno: Yupi će ga pronaći|Optional: Yupi will find it
+Нужна прямая ссылка на поток. Подойдут MP3, AAC, OGG и файлы M3U или PLS.|Potreban je direktan link strima: MP3, AAC, OGG ili M3U i PLS fajl.|Use a direct stream link: MP3, AAC, OGG, or an M3U or PLS file.
+Проверяю станцию…|Provjeravam stanicu…|Checking the station…
+Станция добавлена|Stanica je dodata|Station added
+Такая станция уже есть|Ta stanica već postoji|That station is already added
+Станция не отвечает. Проверь ссылку|Stanica ne odgovara. Provjeri link|The station isn't responding. Check the link
+Такой поток Yupi не играет. Нужна ссылка на MP3 или AAC|Yupi ne podržava ovaj strim. Potreban je MP3 ili AAC link|Yupi can't play this stream. Use an MP3 or AAC link
+Нужна ссылка, которая начинается с http:// или https://|Link mora početi sa http:// ili https://|The link must start with http:// or https://
+Это страница сайта, а не поток. Нужна прямая ссылка, например на .mp3|Ovo je stranica, a ne strim. Potreban je direktan link, npr. .mp3|That's a web page, not a stream. Use a direct link, such as an .mp3
+В этом файле нет ссылки на станцию|U ovom fajlu nema linka stanice|This file has no station link
++ Станция|+ Stanica|+ Station
 `.trim().split('\n').map(l=>l.split('|'));
 /* Тексты с числами: [образец, сербский, английский] */
 const RULES=[
@@ -908,6 +950,7 @@ const RULES=[
 [/^Осталось: (\d+)$/,'Preostalo: $1','Left: $1'],
 [/^Откроет: (\d+)$/,'Otvara: $1','Opens $1'],
 [/^Ощущается как (.+)$/,'Subjektivno $1','Feels like $1'],
+[/^Станция не отвечает: (.+)$/,'Stanica ne odgovara: $1','The station is not responding: $1'],[/^Добавлено на главную: (.+)$/,'Dodato na početnu: $1','Added to home: $1'],[/^Добавлено на главную программ: (.+)$/,'Dodato programa na početnu: $1','Programs added to home: $1'],
 [/^(.+) за неделю$/,'$1 za nedjelju','$1 this week'],
 [/^(.+), (\d+) мин назад$/,'$1, prije $2 min','$1, $2 min ago'],
 [/^(.+), (\d+) ч назад$/,'$1, prije $2 h','$1, $2 h ago'],

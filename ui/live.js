@@ -2,13 +2,22 @@
 /* имя в Yupi, буквы, цвет, группа, на главной; образец сравнивается со строкой «название|id» */
 const KNOW=[[/^Google Chrome\|/,0],[/^Telegram( Desktop)?\|/,1],[/^(Mozilla )?Firefox\|/,2],[/^KeePassXC\|/,3],[/\|Microsoft\.Windows\.Explorer$/,4],[/WindowsCalculator_/,5],[/\|Microsoft\.WindowsTerminal_/,6],[/\|Microsoft\.VisualStudioCode$/,7],[/OUTLOOK\.EXE/,8],[/WINWORD\.EXE/,9],[/\.EXCEL\.EXE/,10],[/WindowsNotepad_/,11],[/^Adobe Premiere Pro/,12],[/^Adobe Photoshop/,13],[/^DaVinci Resolve\|/,14],[/^Steam\|/,15],[/^Spotify\|/,16],[/^VLC media player\|/,17]];
 function takeApps(list){const names=new Set,out=[],rest=[];list=[...list].sort((a,b)=>a.name.localeCompare(b.name)||(a.id<b.id?-1:1));
- const left=new Set(list);for(const[re,i]of KNOW){const p=list.find(p=>left.has(p)&&re.test(p.name+'|'+p.id)),a=SAMPLE[i];if(p&&a){left.delete(p);names.add(a[0]);out.push([a[0],a[1],a[2],a[3],a[4],p.id,p.icon,p.name])}}
- for(const p of left){let n=p.name,k=2;while(names.has(n))n=`${p.name} (${k++})`;names.add(n);rest.push([n,[...n].slice(0,2).join(''),pal[[...n].reduce((s,c)=>s+c.charCodeAt(0),0)%pal.length],'Остальные',0,p.id,p.icon,p.name])}
- apps=[...out,...rest];favN=get('favs',apps.filter(a=>a[4]).map(a=>a[0]));drawFav();groups();drawSets();if($('wiz').open)wiz()}
+ const left=new Set(list);for(const[re,i]of KNOW){const p=list.find(p=>left.has(p)&&!p.id.startsWith('file:')&&re.test(p.name+'|'+p.id)),a=SAMPLE[i];if(p&&a){left.delete(p);names.add(a[0]);out.push([a[0],a[1],a[2],a[3],a[4],p.id,p.icon,p.name])}}
+ for(const p of left){let n=p.name,k=2;while(names.has(n))n=`${p.name} (${k++})`;names.add(n);rest.push([n,[...n].slice(0,2).join(''),pal[[...n].reduce((s,c)=>s+c.charCodeAt(0),0)%pal.length],p.id.startsWith('file:')?'Добавленные':'Остальные',0,p.id,p.icon,p.name])}
+ rest.sort((a,b)=>(a[3]=='Остальные')-(b[3]=='Остальные'));apps=[...out,...rest];favN=get('favs',apps.filter(a=>a[4]).map(a=>a[0]));drawFav();groups();drawSets();if($('wiz').open)wiz()}
 async function loadApps(){if(CACHED.length)takeApps(CACHED);let L;try{L=await call('programs')}catch{return say('Не удалось получить список программ')}
  const old=new Map(CACHED.map(a=>[a.id,a.icon]));L.forEach(a=>a.icon??=old.get(a.id));takeApps(L);
  const need=L.filter(a=>a.icon==null).sort((a,b)=>(apps.findIndex(x=>x[5]==a.id))-(apps.findIndex(x=>x[5]==b.id)));
  for(let i=0;i<need.length;i+=12){const part=need.slice(i,i+12);let r;try{r=await call('program_icons',part.map(a=>a.id))}catch{return}part.forEach(a=>{a.icon=r[a.id]||'';const x=apps.find(x=>x[5]==a.id);if(x)x[6]=a.icon});drawFav();groups();if(!$('dlg').open)drawSets()}}
+/* программы, которые выбрали файлом; новые сразу попадают на главную */
+async function addOwn(){let r;try{r=await call('add_programs')}catch{return say('Не удалось добавить программу')}if(!r)return;takeApps(r.apps);
+ const n=apps.filter(a=>r.ids.includes(a[5])).map(a=>a[0]);favN=[...new Set([...favN,...n])];put('favs',favN);drawFav();if($('pl'))$('pf').oninput();say(n.length==1?'Добавлено на главную: '+n[0]:'Добавлено на главную программ: '+n.length)}
+function ownDlg(){const L=apps.filter(a=>a[3]=='Добавленные'),gone=new Set;modal('Добавленные программы','<ul class="li wide tall" id="ol"></ul><p class="dim wide">Если убрать программу из списка, сама она останется на компьютере.</p>',()=>{(async()=>{
+  const names={};L.forEach((a,i)=>{if(!gone.has(i))names[a[5]]=$('on'+i).value.trim()||a[7]});let r;try{r=await call('edit_programs',names)}catch{return say('Не удалось сохранить')}
+  takeApps(r);const to=new Map(L.map(a=>[a[0],apps.find(x=>x[5]==a[5])?.[0]])),mv=l=>l.map(n=>to.has(n)?to.get(n):n).filter(Boolean);favN=mv(favN);put('favs',favN);sets=sets.map(s=>({...s,i:mv(s.i)}));drawSets();drawFav();say('Сохранено')})()});
+ $('ol').innerHTML=L.map((a,i)=>`<li>${ic(a)}<input class="nm" id="on${i}" value="${esc(a[7])}" title="${esc(a[5].slice(5))}" aria-label="Название"><button type="button" class="x" data-ox="${i}" aria-label="Убрать из списка">✕</button></li>`).join('');
+ $('ol').onclick=e=>{const b=e.target.closest('[data-ox]');if(b){gone.add(+b.dataset.ox);b.closest('li').hidden=true}}}
+$('aown').onclick=addOwn;document.addEventListener('click',e=>{if(e.target.closest('[data-own]'))ownDlg();if(e.target.closest('[data-aown]'))addOwn()});
 async function runApp(n){const a=apps.find(a=>a[0]==n);if(!a)return say('Не найдено на этом компьютере: '+n);say('Запуск: '+T(n));
  let r;try{r=await call('launch',a[5])}catch{r='missing'}if(r=='shown')say('Уже открыто: '+T(n));if(r=='missing')say('Не удалось запустить: '+T(n))}
 async function runSet(s){const items=[],no=[];for(const n of s.i){const a=apps.find(a=>a[0]==n),w=sites.find(x=>x[0]==n);if(a)items.push({app:a[5],name:n});else if(w)items.push({url:w[1],name:n});else no.push(n)}

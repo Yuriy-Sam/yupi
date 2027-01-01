@@ -16,7 +16,7 @@ const DSITES=[['YouTube','https://www.youtube.com','Видео'],['Twitch','http
 let sites=get('sites',DSITES.map(x=>[...x]));
 const eng={g:['Google','https://www.google.com/search?q='],y:['YouTube','https://www.youtube.com/results?search_query='],w:['Википедия','https://ru.wikipedia.org/w/index.php?search='],d:['DuckDuckGo','https://duckduckgo.com/?q='],t:['Переводчик','https://translate.google.com/?sl=auto&tl=ru&text=']};
 let apps=LIVE?[]:SAMPLE;
-const ic=a=>a[6]?`<span class="ic own"><img src="${esc(a[6])}" alt=""></span>`:Object.hasOwn(window.APPLOGOS||{},a[0])?`<span class="ic own"><img src="${APPLOGOS[a[0]]}" alt=""></span>`:`<span class="ic" style="background:${a[2]}">${esc(a[1])}</span>`,own1=a=>a[3]=='Остальные'?'translate="no"':'',tile=a=>`<button class="app" data-run="${esc(a[0])}" ${own1(a)} title="${esc(a[0])}">${ic(a)}${esc(a[0])}</button>`;
+const ic=a=>a[6]?`<span class="ic own"><img src="${esc(a[6])}" alt=""></span>`:Object.hasOwn(window.APPLOGOS||{},a[0])?`<span class="ic own"><img src="${APPLOGOS[a[0]]}" alt=""></span>`:`<span class="ic" style="background:${a[2]}">${esc(a[1])}</span>`,own1=a=>a[3]=='Остальные'||a[3]=='Добавленные'?'translate="no"':'',tile=a=>`<button class="app" data-run="${esc(a[0])}" ${own1(a)} title="${esc(a[0])}">${ic(a)}${esc(a[0])}</button>`;
 let favN=get('favs',apps.filter(a=>a[4]).map(a=>a[0]));const drawFav=()=>{$('favs').innerHTML=apps.filter(a=>favN.includes(a[0])).map(tile).join('')||'<p class="dim">Выбери программы в разделе «Программы»</p>'};drawFav();
 /* сайты: плитки по категориям, правка и перетаскивание */
 const hue={YouTube:'#d90000',Twitch:'#7c3aed',Netflix:'#b20710','Кинопоиск':'#c2410c','Telegram Web':'#1c8fc9',WhatsApp:'#15803d',Discord:'#4f5bd5',Instagram:'#be185d',Facebook:'#1666d8',Reddit:'#d93a00',GitHub:'#27272a',Claude:'#b8552f',ChatGPT:'#0f766e',LinkedIn:'#0a62b8'},pal=['#1d4ed8','#0f766e','#a16207','#be185d','#475569','#6d28d9','#c2410c','#3f7d20'];
@@ -63,7 +63,7 @@ $('sites').ondrop=e=>{const t=at(e);if(drag<0||!t)return;e.preventDefault();site
 $('sites').ondragend=()=>{drag=-1;all('.over',$('sites')).forEach(x=>x.classList.remove('over'))};
 
 const found=(a,f)=>(T(a[0])+' '+a[0]+' '+(a[7]||'')).toLowerCase().includes(f);
-const groups=()=>{const f=$('af').value.trim().toLowerCase(),m=apps.filter(a=>found(a,f));$('groups').innerHTML=[...new Set(m.map(a=>a[3]))].map(g=>`<div class="p" style="margin-top:14px"><div class="row"><h2>${g}</h2></div><div class="apps">${m.filter(a=>a[3]==g).map(tile).join('')}</div></div>`).join('')||'<p style="margin-top:20px">Такой программы нет в списке.</p>'};
+const groups=()=>{const f=$('af').value.trim().toLowerCase(),m=apps.filter(a=>found(a,f));$('groups').innerHTML=[...new Set(m.map(a=>a[3]))].map(g=>`<div class="p" style="margin-top:14px"><div class="row"><h2>${g}</h2>${g=='Добавленные'?'<button class="soft push" data-own="1">Изменить</button>':''}</div><div class="apps">${m.filter(a=>a[3]==g).map(tile).join('')}</div></div>`).join('')||'<p style="margin-top:20px">Такой программы нет в списке.</p>'};
 $('af').oninput=groups;groups();
 
 /* строка команд */
@@ -118,8 +118,10 @@ let todos=get('todos',LIVE?[]:[[T('Оплатить интернет'),0,key(plu
 /* следующая дата дела с повтором, уже в будущем */
 const nextRep=t=>{const a=new Date(t[2]),now=new Date;let d=a,n=0;do{n++;d=t[3]=='day'||t[3]=='week'?new Date(a.getFullYear(),a.getMonth(),a.getDate()+n*(t[3]=='day'?1:7),a.getHours(),a.getMinutes()):(()=>{const m=a.getMonth()+n*(t[3]=='year'?12:1),z=new Date(a.getFullYear(),m+1,0).getDate();return new Date(a.getFullYear(),m,Math.min(a.getDate(),z),a.getHours(),a.getMinutes())})()}while(d<=now);return key(d)+'T'+hm(d.getHours()*60+d.getMinutes())};
 const wh=t=>{if(!t[2])return'';const d=new Date(t[2]),k=Math.round((plus(d,0)-today())/864e5);return`<span class="when ${!t[1]&&d<new Date?'late':''}"><span>${k==0?'Сегодня':k==1?'Завтра':up(fmt(d,{day:'numeric',month:'short'}))}</span>, ${t[2].slice(11,16)}${t[3]?` · <span>${{day:'Каждый день',week:'Каждую неделю',month:'Каждый месяц',year:'Каждый год'}[t[3]]}</span>`:''}</span>`};
-const drawT=()=>{$('todos').innerHTML=todos.map((t,i)=>`<li><label class="${t[1]?'done':''}"><input type="checkbox" data-todo="${i}" ${t[1]?'checked':''}><span><span translate="no">${esc(t[0])}</span>${wh(t)}</span></label><button class="x" data-tb="${i}" aria-label="Напоминание и правка"><svg class="i"><use href="#i-bell"/></svg></button><button class="x" data-tdel="${i}" aria-label="Удалить дело">✕</button></li>`).join('')||'<li class="dim">Список пуст</li>';$('left').textContent='Осталось: '+todos.filter(t=>!t[1]).length;put('todos',todos)};drawT();
-$('ftodo').onsubmit=e=>{e.preventDefault();const v=$('todo').value.trim();const n=Math.round(+$('tmin').value);if(v){const w=when(v),at=n>0?soonT(n):w.any?key(w.d)+'T'+hm(w.s):'';todos.push(at?[w.t,0,at,'']:[v,0]);$('todo').value=$('tmin').value='';drawT();if(n>0)say('Напомню в '+at.slice(11))}};
+const liT=(t,i)=>`<li><label class="${t[1]?'done':''}"><input type="checkbox" data-todo="${i}" ${t[1]?'checked':''}><span><span translate="no">${esc(t[0])}</span>${wh(t)}</span></label><button class="x" data-tb="${i}" aria-label="Напоминание и правка"><svg class="i"><use href="#i-bell"/></svg></button><button class="x" data-tdel="${i}" aria-label="Удалить дело">✕</button></li>`;
+/* на главной дела в своём порядке, на вкладке сначала несделанные */
+const drawT=()=>{const L=todos.map((t,i)=>[t[1],liT(t,i)]);all('.todos').forEach(u=>u.innerHTML=(u.id?L:[...L].sort((a,b)=>a[0]-b[0])).map(x=>x[1]).join('')||'<li class="dim">Список пуст</li>');all('.left').forEach(e=>e.textContent='Осталось: '+todos.filter(t=>!t[1]).length);put('todos',todos)};drawT();
+for(const k of['','2'])$('ftodo'+k).onsubmit=e=>{e.preventDefault();const f=$('todo'+k),q=$('tmin'+k),v=f.value.trim();const n=Math.round(+q.value);if(v){const w=when(v),at=n>0?soonT(n):w.any?key(w.d)+'T'+hm(w.s):'';todos.push(at?[w.t,0,at,'']:[v,0]);f.value=q.value='';drawT();if(n>0)say('Напомню в '+at.slice(11))}};
 
 const E={USD:1.17,CAD:1.54,UAH:48.1},R={EUR:1},ser={};for(const c in E)R[c]=1/E[c];
 Object.keys(E).forEach((c,k)=>ser[c]=Array.from({length:30},(_,i)=>E[c]*(1+(Math.sin(i/3.1+k*2)-Math.sin(29/3.1+k*2))*.006+(i-29)*(k-1)*.0005)));
@@ -146,8 +148,10 @@ const conv=()=>{const n=parseFloat($('amt').value.replace(/\s/g,'').replace(',',
 
 let notes=get('notes',LIVE?[]:[[T('Идеи для Yupi'),'USB-C\nHDMI\nNAS'],[T('Покупки'),'AA, AAA\nUSB-C']]),ni=0;
 const newNote=(t='',b='')=>[t,b,'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)];
-const nl=()=>{notes.forEach(n=>n[2]??=newNote()[2]);const f=$('nf').value.toLowerCase();$('nlist').innerHTML=notes.map((n,i)=>(n[0]+' '+n[1]).toLowerCase().includes(f)?`<button data-n="${i}" aria-pressed="${i==ni}" translate="no">${esc(n[0]||T('Без названия'))}<small>${esc(n[1].split('\n')[0]||T('Пусто'))}</small></button>`:'').join('')||'<p class="dim">Ничего не найдено</p>';put('notes',notes.filter(n=>n[0]||n[1]))};
-const no=i=>{if(!notes.length)notes.push(newNote());ni=i;$('ntitle').value=notes[i][0];$('note').value=notes[i][1];nl()};no(0);
+const nl=()=>{notes.forEach(n=>n[2]??=newNote()[2]);const f=$('nf').value.toLowerCase();$('nlist').innerHTML=notes.map((n,i)=>(n[0]+' '+n[1]).toLowerCase().includes(f)?`<button data-n="${i}" aria-pressed="${i==ni}" translate="no">${esc(n[0]||T('Без названия'))}<small>${esc(plain(n[1])||T('Пусто'))}</small></button>`:'').join('')||'<p class="dim">Ничего не найдено</p>';put('notes',notes.filter(n=>n[0]||n[1]))};
+/* nopen и первый показ: notes.js */
+let nid='';
+const no=i=>{if(!notes.length)notes.push(newNote());ni=i;$('ntitle').value=notes[i][0];$('note').value=notes[i][1];nl();nopen(nid!=notes[i][2]);nid=notes[i][2]};
 $('nf').oninput=nl;$('ntitle').oninput=$('note').oninput=()=>{notes[ni]=[$('ntitle').value,$('note').value,notes[ni][2]];nl()};
 $('nadd').onclick=()=>{$('nf').value='';notes.unshift(newNote());no(0);$('ntitle').focus()};
 $('ndel').onclick=()=>{const x=notes.splice(ni,1)[0];if(x[0]||x[1])bin('note',x);no(0);say('Заметка в корзине')};

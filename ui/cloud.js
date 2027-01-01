@@ -36,14 +36,14 @@ $('gcals').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
  if(d.grem){const c=cals[d.grem];modal('Отключить аккаунт?',`<p class="wide" translate="no">${esc(c.email)}</p><p class="wide">Его события исчезнут из Yupi, а в Google Календаре останутся.</p>`,()=>{(async()=>{try{await call('google_remove',c.email)}catch{return say('Не удалось отключить аккаунт')}gev=gev.filter(x=>x.a!=c.email);takeCals((await call('google_status')).accounts);cal();drawAcc();say('Аккаунт отключён');calSync()})()},'Отключить')}};
 
 /* применяет раздел, который пришёл с другого компьютера */
-const TAKE={sites:v=>{sites=v;drawS()},sets:v=>{sets=v;drawSets()},todos:v=>{todos=v;drawT()},events:v=>{mine=v;cal()},trash:v=>{trash=v;drawBin()},tpls:v=>{tpls=v;drawC()},
+const TAKE={radio:v=>{stations=v;drawM()},sites:v=>{sites=v;drawS()},sets:v=>{sets=v;drawSets()},todos:v=>{todos=v;drawT()},events:v=>{mine=v;cal()},trash:v=>{trash=v;drawBin()},tpls:v=>{tpls=v;drawC()},
  notes:v=>{const id=notes[ni]?.[2];notes=v;no(Math.max(0,notes.findIndex(n=>n[2]==id)))},nmy:v=>{nmy=v;news();netN()},noff:v=>{noff=v;news()},nhide:v=>{nhide=v;news()},favs:v=>{favN=v;drawFav()},off:v=>{off=v;all('[data-blk]').forEach(b=>b.checked=!off.includes(b.dataset.blk));blk()},
  theme:v=>{if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;th(v)},tone:setTone,lang:v=>setLang(v),city:v=>{$('city').value=v;city();netW()},mbtn:v=>{mb=v;drawM()},
  hosts:v=>{hosts=v.map(h=>[...h]);drawA();recheck()},conns:v=>{conns=v;drawA()},cmds:v=>{cmds=v;drawA()}};
 const typing=k=>k=='notes'&&['note','ntitle'].includes(document.activeElement?.id)||k=='sites'&&(!$('fsite').hidden||drag>=0)||$('dlg').open;
 async function syncNow(loud){if(!ready2()){if(loud)signIn();return}if(syncing)return;syncing=true;syncErr='';drawAcc();let r;
  try{if(!await flush())throw 0;const was={...cnt};
-  r=await call('sync',!!get('asy',false),{sites:DSITES.map(s=>s[1]),sets:['Работа','Монтаж'].flatMap(n=>{const w=DICT.get(n);return w?[w[0],w[1],w[2]]:[n]})});
+  r=await call('sync',!!get('asy',true),{sites:DSITES.map(s=>s[1]),sets:['Работа','Монтаж'].flatMap(n=>{const w=DICT.get(n);return w?[w[0],w[1],w[2]]:[n]})});
   if(!r.error){const took=[];for(const[k,v]of Object.entries(r.ok)){if(!TAKE[k]||cnt[k]!=was[k]||typing(k))continue;MEM[k]=JSON.stringify(v);TAKE[k](v);took.push(k)}
    await call('sync_done',took);put('synced',Date.now());if(took.length<Object.keys(r.ok).length)later()}}catch{r={error:'off'}}
  syncing=false;if(r.error){syncErr=errT(r);fail(r)}drawAcc();if(loud)say(syncErr||'Данные синхронизированы')}
@@ -51,7 +51,7 @@ const LOCAL=new Set(['synced','clips','dev','scat','tool','atab','bak','d.quick'
 const later=()=>{clearTimeout(dirtyT);dirtyT=setTimeout(syncNow,20000)};
 function changed(k){if(!LOCAL.has(k))later()}window.changed=changed;
 SHOW.sync=()=>syncNow(true);
-$('asy').checked=!!get('asy',false);$('asy').onchange=()=>{put('asy',$('asy').checked);syncNow()};
+$('asy').checked=!!get('asy',true);$('asy').onchange=()=>{put('asy',$('asy').checked);syncNow()};
 SHOW.exit=()=>{call('quit').catch(()=>{})};
 /* данные остаются на компьютере: после входа они объединятся с данными нового аккаунта */
 SHOW.swap=()=>modal('Сменить аккаунт?',`<p class="wide" translate="no">${esc(ACC.email)}</p><p class="wide">Данные Yupi с этого компьютера объединятся с данными нового аккаунта. В Google Drive прежнего аккаунта они тоже останутся.</p>`,()=>{(async()=>{await syncNow();await signIn(true)})()},'Выбрать аккаунт');

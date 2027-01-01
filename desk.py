@@ -41,7 +41,7 @@ def in_audio(fn, *a):
     return _audio.submit(fn, *a).result(15)
 
 
-def _title(exe, fallback):
+def exe_title(exe, fallback):
     """Название программы из описания exe."""
     if exe not in _names:
         name = ""
@@ -54,6 +54,11 @@ def _title(exe, fallback):
     return _names[exe]
 
 
+def _ours(process):
+    """Звук самого Yupi (радио) идёт из процесса WebView, который он запустил."""
+    return process.name().lower() == "msedgewebview2.exe" and os.getpid() in [p.pid for p in process.parents()]
+
+
 def _sessions():
     """{имя: [громкости]}: у одной программы бывает несколько потоков звука."""
     from pycaw.pycaw import AudioUtilities
@@ -62,7 +67,7 @@ def _sessions():
         if s.State == 2 or not s.ProcessId or not s.Process:
             continue
         try:
-            name = _title(s.Process.exe(), s.Process.name())
+            name = "Yupi" if _ours(s.Process) else exe_title(s.Process.exe(), s.Process.name())
         except psutil.Error:
             continue
         out.setdefault(name, []).append(s.SimpleAudioVolume)
@@ -146,6 +151,12 @@ def _device(device_id):
 
 
 async def _press(what):
+    if what == "pause":  # перед радио: останавливаем всё, что сейчас играет
+        from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Manager
+        for s in (await Manager.request_async()).get_sessions():
+            if s.get_playback_info().playback_status == 4:
+                await s.try_pause_async()
+        return
     s = await _session()
     if s:
         await {"prev": s.try_skip_previous_async, "next": s.try_skip_next_async,

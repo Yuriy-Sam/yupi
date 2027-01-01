@@ -31,10 +31,10 @@
  </div>
  <div class="setsrow" id="hsets" data-b="sets" aria-label="Наборы программ"></div>
  <div class="bento">
-  <div class="big8"><div class="p b-apps" data-b="apps"><div class="row"><h2>Программы</h2><a class="more" href="#apps">Все</a></div><div class="apps" id="favs"></div></div>
-   <div class="duo"><div class="p b-todo" data-b="todo"><div class="row"><h2>Дела</h2><small class="push" id="left"></small></div>
-   <ul class="li" id="todos"></ul>
-   <form id="ftodo" class="row" style="margin-top:8px"><input id="todo" placeholder="Завтра 15:00 позвонить" aria-label="Новое дело"><input id="tmin" type="number" min="1" max="9999" placeholder="мин" title="Напомнить через столько минут" aria-label="Напомнить через столько минут"><button class="btn">Добавить</button></form></div><div class="p b-weather" data-b="weather" data-net="w"><div class="row"><h2>Погода</h2><small class="city"></small><div class="seg push" id="wmode"><button data-wm="h">Часы</button><button data-wm="d">Дни</button></div></div><div id="wxhome" class="wx" translate="no"></div></div></div></div>
+  <div class="big8"><div class="duo"><div class="p b-todo" data-b="todo"><div class="row"><h2>Дела</h2><small class="left push" id="left"></small></div>
+   <ul class="li todos" id="todos"></ul>
+   <form id="ftodo" class="row" style="margin-top:8px"><input id="todo" placeholder="Завтра 15:00 позвонить" aria-label="Новое дело"><input id="tmin" type="number" min="1" max="9999" placeholder="мин" title="Напомнить через столько минут" aria-label="Напомнить через столько минут"><button class="btn">Добавить</button></form></div><div class="p b-weather" data-b="weather" data-net="w"><div class="row"><h2>Погода</h2><small class="city"></small><div class="seg push" id="wmode"><button data-wm="h">Часы</button><button data-wm="d">Дни</button></div></div><div id="wxhome" class="wx" translate="no"></div></div></div>
+   <div class="p b-apps" data-b="apps"><div class="row"><h2>Программы</h2><a class="more" href="#apps">Все</a></div><div class="apps" id="favs"></div></div></div>
   <div class="side4"><div class="p b-cal" data-b="cal"><div class="row"><h2 id="miname"></h2><button class="x push" data-mini="-1" aria-label="Предыдущий месяц">←</button><button class="x" data-mini="0" aria-label="Текущий месяц" title="Текущий месяц">•</button><button class="x" data-mini="1" aria-label="Следующий месяц">→</button></div><div id="mini" class="num"></div></div><div class="p b-rates" data-b="rates" data-net="r"><div class="row"><h2>Курсы</h2><a class="more" href="#money">Конвертер</a><button class="x" data-fresh="r" aria-label="Обновить курсы" title="Обновить курсы">↻</button></div><div class="seg rbase" aria-label="Курсы к валюте"></div><div class="rates"></div></div></div>
  </div>
  <div class="bento low"><div class="p b-news" data-b="news" data-net="n"><div class="row"><h2>Новости</h2><a class="more" href="#news">Все</a><button class="x" data-fresh="n" aria-label="Обновить новости" title="Обновить новости">↻</button></div><ul class="li nh1" id="n3"></ul></div><div class="p b-player" data-b="player"><div class="row"><h2>Музыка</h2><div class="seg push dev" aria-label="Куда выводить звук"></div></div><div id="player"></div></div><div class="p b-admin" data-b="admin"><div class="row"><h2>Админ</h2><a class="more" href="#admin">Открыть</a></div><ul class="li" id="amini"></ul></div></div>
@@ -42,7 +42,7 @@
 </section>
 
 <section class="v" id="v-apps" hidden>
- <div class="top"><h1>Программы</h1><div class="row push wrap"><input id="af" placeholder="Фильтр" aria-label="Фильтр программ" style="width:200px"><button class="btn" id="apick">Выбрать программы</button></div></div>
+ <div class="top"><h1>Программы</h1><div class="row push wrap"><input id="af" placeholder="Фильтр" aria-label="Фильтр программ" style="width:200px"><button class="soft" id="aown">Добавить с компьютера</button><button class="btn" id="apick">Выбрать программы</button></div></div>
  <div class="p"><div class="row wrap"><h2>Наборы</h2><small>Одно нажатие открывает все программы и сайты набора</small></div><div class="setsrow" id="scen"></div></div>
  <div id="groups"></div>
 </section>
@@ -64,9 +64,10 @@
 </section>
 
 <section class="v" id="v-notes" hidden>
- <div class="top"><h1>Заметки</h1><button class="btn push" id="nadd">Новая заметка</button></div>
- <div class="notes"><aside class="p"><input id="nf" placeholder="Поиск" aria-label="Поиск по заметкам" style="margin-bottom:8px"><div id="nlist"></div></aside>
- <div class="p"><div class="row"><input id="ntitle" aria-label="Заголовок"><button class="soft" id="ndel">Удалить</button></div><textarea id="note" aria-label="Текст заметки"></textarea><small>Сохраняется автоматически</small></div></div>
+ <div class="top"><h1>Заметки</h1><div class="seg" id="ntabs"><button data-nt="notes">Заметки</button><button data-nt="todo">Дела</button></div><button class="btn push" id="nadd">Новая заметка</button></div>
+ <div class="notes" id="npane"><aside class="p"><input id="nf" placeholder="Поиск" aria-label="Поиск по заметкам" style="margin-bottom:8px"><div id="nlist"></div></aside>
+ <div class="p"><div class="row"><input id="ntitle" aria-label="Заголовок" placeholder="Без названия"><div class="seg" id="nmode" title="Ctrl+E"><button data-nm="view">Просмотр</button><button data-nm="edit">Правка</button></div><button class="soft" id="ndel">Удалить</button></div><div id="mdbar" hidden><button type="button" data-mk="b" title="Жирный, Ctrl+B" aria-label="Жирный, Ctrl+B"><span translate="no"><b>B</b></span></button><button type="button" data-mk="i" title="Курсив, Ctrl+I" aria-label="Курсив, Ctrl+I"><span translate="no"><em>I</em></span></button><button type="button" data-mk="s" title="Зачёркнутый" aria-label="Зачёркнутый"><span translate="no"><s>S</s></span></button><button type="button" data-mk="h" title="Заголовок" aria-label="Заголовок"><span translate="no">H</span></button><button type="button" data-mk="l" title="Список" aria-label="Список"><span translate="no">•</span></button><button type="button" data-mk="n" title="Нумерованный список" aria-label="Нумерованный список"><span translate="no">1.</span></button><button type="button" data-mk="t" title="Пункт с галочкой" aria-label="Пункт с галочкой"><span translate="no">☑</span></button><button type="button" data-mk="q" title="Цитата" aria-label="Цитата"><span translate="no">❝</span></button><button type="button" data-mk="c" title="Код" aria-label="Код"><span translate="no">&lt;/&gt;</span></button><button type="button" data-mk="a" title="Ссылка" aria-label="Ссылка"><span translate="no">↗</span></button></div><textarea id="note" aria-label="Текст заметки"></textarea><div id="nview" class="md" translate="no"></div><small>Сохраняется автоматически</small></div></div>
+ <div class="p" id="tpane" hidden><div class="row"><h2>Дела</h2><small class="push left"></small></div><form id="ftodo2" class="row"><input id="todo2" placeholder="Завтра 15:00 позвонить" aria-label="Новое дело"><input id="tmin2" type="number" min="1" max="9999" placeholder="мин" title="Напомнить через столько минут" aria-label="Напомнить через столько минут"><button class="btn">Добавить</button></form><ul class="li todos"></ul></div>
 </section>
 
 <section class="v" id="v-files" hidden>

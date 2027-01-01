@@ -17,6 +17,7 @@ from PIL import Image
 from win32com.propsys import propsys, pscon
 
 SHELL = {"Progman", "WorkerW", "Shell_TrayWnd", "Windows.UI.Core.CoreWindow"}
+FILE = "file:"  # так начинается id программы, которую выбрали файлом
 _lock = threading.Lock()
 _list, _at = {}, 0
 
@@ -61,12 +62,13 @@ _gdi.DeleteObject.argtypes = [ctypes.c_void_p]
 
 def icon(app_id, size=96):
     """Значок программы как data-URI или пустая строка."""
-    if app_id not in installed():
+    if not app_id.startswith(FILE) and app_id not in installed():
         return ""
+    name = app_id[len(FILE):] if app_id.startswith(FILE) else "shell:AppsFolder\\" + app_id
     pythoncom.CoInitialize()
     item = ctypes.c_void_p()
     try:
-        if _create("shell:AppsFolder\\" + app_id, None, IID, ctypes.byref(item)) < 0 or not item:
+        if _create(name, None, IID, ctypes.byref(item)) < 0 or not item:
             return ""
         table = ctypes.cast(ctypes.cast(item, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.POINTER(ctypes.c_void_p))
         get = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, SIZE, ctypes.c_int,
@@ -147,8 +149,12 @@ def find_window(app, opened):
 
 def launch(app_id):
     """'started', 'shown' (уже открыта) или 'missing'."""
-    app = installed().get(app_id) or installed(fresh=True).get(app_id)
-    if not app:
+    path = app_id[len(FILE):] if app_id.startswith(FILE) else ""
+    if path:
+        app = {"id": app_id, "exe": path if path.lower().endswith(".exe") else ""}
+    else:
+        app = installed().get(app_id) or installed(fresh=True).get(app_id)
+    if not app or path and not os.path.isfile(path):
         return "missing"
     pythoncom.CoInitialize()
     try:
@@ -161,7 +167,10 @@ def launch(app_id):
             except win32gui.error:
                 pass  # окно успело закрыться или Windows не отдала фокус
             return "shown"
-        os.startfile("shell:AppsFolder\\" + app_id)
+        if path:  # многие программы ищут свои файлы рядом с собой
+            os.startfile(path, cwd=os.path.dirname(path))
+        else:
+            os.startfile("shell:AppsFolder\\" + app_id)
         return "started"
     except OSError:
         return "missing"

@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -29,6 +30,8 @@ SOURCE = f"https://github.com/{REPO}/releases/download/"
 FROZEN = getattr(sys, "frozen", False)
 ROOT = Path(sys.executable).parent  # папка program установленной программы
 VERSION = (Path(__file__).parent / "version.txt").read_text("utf-8").strip()
+LOADING = threading.Event()  # идёт новая загрузка: папку обновления не трогаем
+LOCK = threading.Lock()
 HEADERS = {"User-Agent": "Yupi", "Accept": "application/vnd.github+json"}
 
 
@@ -55,6 +58,8 @@ def check():
 
 
 def download(info, folder, progress):
+    with LOCK:
+        LOADING.set()
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(folder).free < info["size"] * 8:  # установщик, прежняя и новая программа
@@ -89,16 +94,31 @@ def hand_over(setup, data, extra=()):
 
 
 def confirm(data):
-    """Новая версия открылась и работает."""
+    """Новая версия открылась и работает: прежняя и её установщик больше не нужны."""
     folder = data / "update"
     if folder.is_dir():
         (folder / "started").write_text(VERSION, "utf-8")
+        threading.Thread(target=tidy, args=(data,), daemon=True).start()
+
+
+def tidy(data, tries=90):
+    """Ждёт, пока прежняя версия закончит обновление и закроется, и удаляет её."""
+    for _ in range(tries):
+        with LOCK:
+            if LOADING.is_set() or not (data / "update").is_dir():
+                return
+            clean(data)
+        time.sleep(2)
 
 
 def clean(data):
     """Убирает файлы прошлого обновления, если их уже никто не использует."""
     folder = data / "update"
-    if folder.is_dir() and not (folder / "busy").exists():
+    try:  # отметка старше получаса осталась от прерванного обновления
+        busy = time.time() - (folder / "busy").stat().st_mtime < 1800
+    except OSError:
+        busy = False
+    if folder.is_dir() and not busy:
         shutil.rmtree(folder, ignore_errors=True)
 
 

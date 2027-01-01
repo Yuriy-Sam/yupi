@@ -24,6 +24,7 @@ import extra
 import files
 import live
 import programs
+import radio
 import tray
 import update
 from sites import picture, site_info
@@ -132,7 +133,50 @@ class Api:
     # --- программы ---
     def _apps(self, found):
         icons = self._store.cached_all("icon:")
-        return [{"id": a["id"], "name": a["name"], "icon": icons.get(a["id"])} for a in found]
+        own = self._store.value("myapps", [])
+        return [{"id": a["id"], "name": a["name"], "icon": icons.get(a["id"])} for a in [*found, *own]]
+
+    def add_programs(self):
+        """Выбор программ файлами. Возвращает {apps, ids}: весь список и id выбранных."""
+        got = webview.windows[0].create_file_dialog(
+            webview.FileDialog.OPEN, allow_multiple=True,
+            file_types=("Программы (*.exe;*.lnk;*.url;*.bat;*.cmd;*.msc)", "Все файлы (*.*)"))
+        if not got:
+            return None
+        known = programs.installed()
+        by_exe = {os.path.normcase(a["exe"]): i for i, a in known.items() if a["exe"]}
+        own, ids = self._store.value("myapps", []), []
+        for path in got:
+            path = os.path.normpath(path)
+            app_id = by_exe.get(os.path.normcase(path)) or next(
+                (a["id"] for a in own if os.path.normcase(a["id"]) == os.path.normcase(programs.FILE + path)), None)
+            if not app_id:
+                app_id = programs.FILE + path
+                stem = os.path.splitext(os.path.basename(path))[0]
+                own.append({"id": app_id, "name": desk.exe_title(path, stem) if path.lower().endswith(".exe") else stem})
+                self._store.cache("icon:" + app_id, programs.icon(app_id))
+            ids.append(app_id)
+        self._store.save({"myapps": json.dumps(own, ensure_ascii=False)})
+        return {"apps": self._apps(self._store.cached("programs")[0] or []), "ids": ids}
+
+    def edit_programs(self, names):
+        """names: {id: название} добавленных программ; кого нет, тех убираем из списка."""
+        own = [{"id": a["id"], "name": str(names[a["id"]]).strip() or a["name"]}
+               for a in self._store.value("myapps", []) if a["id"] in names]
+        self._store.save({"myapps": json.dumps(own, ensure_ascii=False)})
+        return self._apps(self._store.cached("programs")[0] or [])
+
+    def _launch(self, app_id):
+        """Файлом запускаем только то, что выбрали в окне Windows."""
+        if app_id.startswith(programs.FILE) and app_id not in [a["id"] for a in self._store.value("myapps", [])]:
+            return "missing"
+        return programs.launch(app_id)
+
+    def radio_info(self, url):
+        try:
+            return radio.info(url)
+        except Problem as e:
+            return {"error": str(e)}
 
     def programs(self):
         found = [{"id": a["id"], "name": a["name"]} for a in programs.installed(fresh=True).values()]
@@ -147,14 +191,14 @@ class Api:
         return out
 
     def launch(self, app_id):
-        return programs.launch(app_id)
+        return self._launch(app_id)
 
     def launch_set(self, items):
         """Открывает программы и сайты по порядку, возвращает имена тех, что не открылись."""
         bad = []
         for i in items:
             if "app" in i:
-                ok = programs.launch(i["app"]) != "missing"
+                ok = self._launch(i["app"]) != "missing"
             else:
                 ok = str(i.get("url", "")).lower().startswith(("http://", "https://"))
                 if ok:
@@ -302,7 +346,7 @@ class Api:
 
     def _last_sync(self):
         if self._google.saved and not self._google.expired:
-            self._cloud(lambda: self._sync.done(list(self._sync.run(bool(self._store.value("asy"))))))
+            self._cloud(lambda: self._sync.done(list(self._sync.run(bool(self._store.value("asy", True))))))
 
     # --- админ ---
     def monitor(self):

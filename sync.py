@@ -10,7 +10,7 @@ from datetime import datetime
 # по чему узнаём одну и ту же запись в списке
 IDS = {"sites": lambda x: x[1], "sets": lambda x: x["n"], "todos": lambda x: x[0], "events": lambda x: x["id"],
        "trash": lambda x: f"{x['k']}{x['t']}", "tpls": lambda x: x[0], "nmy": lambda x: x[2], "notes": lambda x: x[2],
-       "favs": str, "off": str, "noff": str, "hosts": lambda x: x[2] + x[1], "conns": lambda x: x[0], "cmds": lambda x: x[0]}
+       "radio": lambda x: x[1], "favs": str, "off": str, "noff": str, "hosts": lambda x: x[2] + x[1], "conns": lambda x: x[0], "cmds": lambda x: x[0]}
 PLAIN = ("nhide", "theme", "tone", "lang", "city", "mbtn")
 ADMIN = ("hosts", "conns", "cmds")
 KEYS = (*PLAIN, *(k for k in IDS if k not in ADMIN))
